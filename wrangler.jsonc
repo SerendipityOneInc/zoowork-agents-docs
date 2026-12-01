@@ -27,6 +27,8 @@
   // The docs are reachable at zoowork.ai/docs; a second public URL on workers.dev
   // would only be another thing for search engines to index.
   "workers_dev": false,
+  // wrangler deploy would otherwise turn preview URLs (*.workers.dev) back on.
+  "preview_urls": false,
 
   "observability": { "enabled": true }
 }

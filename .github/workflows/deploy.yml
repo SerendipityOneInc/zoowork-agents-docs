@@ -13,7 +13,8 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to Cloudflare Workers
-    runs-on: ubuntu-latest
+    # Blacksmith runner: the org deploy token will later be restricted to Blacksmith's egress IPs.
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
 
     permissions:
@@ -42,5 +43,4 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_WORKER_DEPLOY_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
