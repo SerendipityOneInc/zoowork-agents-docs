@@ -27,8 +27,12 @@ Change one and you must change the other, or the site will 404 on its own assets
 Use it for retired documentation URLs. Redirects are applied by Cloudflare and the local
 `pnpm preview:worker` runtime; the VitePress preview does not apply them.
 
-`main` deploys automatically via Workers Builds (Cloudflare's Git integration).
-To deploy by hand:
+Every push to `main` deploys through the `Deploy` GitHub Actions workflow
+(`.github/workflows/deploy.yml`). It builds the site and runs `wrangler deploy` with the
+organization secrets `CLOUDFLARE_WORKER_DEPLOY_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. To
+redeploy the current `main`, run the workflow manually from the Actions tab.
+
+To deploy by hand from a machine with Cloudflare access:
 
 ```bash
 pnpm run deploy   # NOT `pnpm deploy` — that is a built-in pnpm command
