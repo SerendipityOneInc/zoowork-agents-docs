@@ -2,7 +2,7 @@
 title: Python SDK 参考
 description: 查询公共 API 的 Python SDK client 方法、签名、导出类型、event 与 webhook helper，以及错误类。
 source: /en/reference/python-sdk
-source_hash: d9c4da938b9ae2bacfb67e54edf500ef84441f3596402244a623b13a6e80752c
+source_hash: 83cfc57e19d9f63f87df29c41ec8365830388afbb9b63733d03a807b3ad996ec
 ---
 
 # Python SDK 参考
@@ -150,9 +150,9 @@ SDK 从不重试请求。非 2xx 响应抛 [`ZooworkError`](#errors)。带 `idem
 | `put_agent_skill(agent_id, skill_id, *, enabled=True, version_pin=None)` | `JsonObject` | 为 key 可见的 Skill 创建或更新 assignment。 |
 | `delete_agent_skill(agent_id, skill_id)` | `None` | 删除显式的 Skill assignment。 |
 
-**Channels**
+**Channels（已弃用）**
 
-每个 Agent 在每个平台上有一个连接。不传 `account`，或者传 `"default"`；其他名称返回 `400 channel.account_invalid`。见 [Channels](../build/channels.md) 和 [Channel 方法](#channel-methods)。
+渠道已弃用，新的集成应[由后端接入聊天平台](../build/sessions.md#chat-platforms)。每个 Agent 在每个平台上有一个连接。不传 `account`，或者传 `"default"`；其他名称返回 `400 channel.account_invalid`。见 [Channels](../build/channels.md) 和 [Channel 方法](#channel-methods)。
 
 | 方法 | 返回 | 作用 |
 |---|---|---|
@@ -588,7 +588,7 @@ async def delete_agent_skill(agent_id: str, skill_id: str) -> None
 
 ---
 
-### Channel 方法 {#channel-methods}
+### Channel 方法（已弃用） {#channel-methods}
 
 ```python
 async def list_channels(agent_id: str) -> list[JsonObject]

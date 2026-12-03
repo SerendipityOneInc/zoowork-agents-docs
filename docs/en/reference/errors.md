@@ -193,7 +193,7 @@ See [Authentication](../get-started/authentication.md) and [Usage and balance](.
 
 ## Channel errors {#channel-errors}
 
-These codes come from the [channel](../build/channels.md) routes. `{platform}` is `feishu`,
+These codes come from the [channel](../build/channels.md) routes, which are deprecated. `{platform}` is `feishu`,
 `wecom`, or `weixin`.
 
 | Code | HTTP | Cause | What to do |

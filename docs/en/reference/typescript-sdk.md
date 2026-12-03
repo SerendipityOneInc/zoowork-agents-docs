@@ -138,9 +138,9 @@ the wire nests under an agent - sessions, events, approvals, schedules, `wake`, 
 | `putAgentSkill(agentId, skillId, opts?)` | `Promise<{ config_version?: number; warnings?: string[] }>` | Creates or updates an assignment for a Skill visible to the key. See [Skills](../build/skills.md). |
 | `deleteAgentSkill(agentId, skillId)` | `Promise<void>` | Detaches a skill. |
 
-**Channels**
+**Channels (deprecated)**
 
-Each Agent has one connection per platform. Omit `account`, or pass `'default'`; other names return `400 channel.account_invalid`. See [Channels](../build/channels.md).
+Channels are deprecated; new integrations should [connect the chat platform from their backend](../build/sessions.md#chat-platforms). Each Agent has one connection per platform. Omit `account`, or pass `'default'`; other names return `400 channel.account_invalid`. See [Channels](../build/channels.md).
 
 | Method | Returns | What it does |
 |---|---|---|

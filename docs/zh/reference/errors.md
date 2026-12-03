@@ -2,7 +2,7 @@
 title: 错误处理
 description: 处理 ZooworkError、选择安全的重试方式，并正确使用幂等键。
 source: /en/reference/errors
-source_hash: e8c70fb76950cc0979319c6fccbb622b147cacc9d020046315dce5d90a7680f9
+source_hash: 034b31ccac8799eab0e2a7a9a01e4570a91d4ec2dc4141bb5385ab2c543767b9
 ---
 
 # 错误与重试
@@ -159,7 +159,7 @@ if (e instanceof ZooworkError) {
 
 ## 渠道错误 {#channel-errors}
 
-这些错误码来自[渠道](../build/channels.md)路由。`{platform}` 是 `feishu`、`wecom` 或 `weixin`。
+这些错误码来自[渠道](../build/channels.md)路由，渠道已弃用。`{platform}` 是 `feishu`、`wecom` 或 `weixin`。
 
 | Code | HTTP | 原因 | 处理方式 |
 |---|---:|---|---|

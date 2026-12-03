@@ -1,7 +1,7 @@
 ---
 description: 安装和配置 ZooWork Go SDK，查找 client 方法，并处理事件、webhook 和 API 错误。
 source: /en/reference/go-sdk
-source_hash: e9ad77787dd445fb253cc81225e14771e406d44adeb35837003a09e22fccd357
+source_hash: 386db40093100389713fb5674973e04cc42b8838aefa09d814b296a96f4a122c
 ---
 
 # Go SDK 参考
@@ -45,7 +45,7 @@ go get github.com/SerendipityOneInc/zoowork-sdk-go
 | 分享、安装或更新 Agent | `CreateShareLink`、`ListShareLinks`、`RevokeShareLink`、`PreviewInstall`、`InstallSharedAgent`、`ListInstalledAgents`、`UpdateInstalledAgent`、`GetUpdateStatus` |
 | 查看 Build 保存的修订 | `ListRevisions`、`GetRevisionDiff` |
 | [选择模型](./models.md) | `ListModels` |
-| [连接 Channel](../build/channels.md) | `ListChannels`、`AddChannel`、`UpdateChannel`、`RemoveChannel`、`StartChannelSetup`、`PollChannelSetup`、`CancelChannelSetup`、`WaitForChannelSetup`，以及对应的 `FeishuSetup` 方法 |
+| [连接 Channel](../build/channels.md)（已弃用） | `ListChannels`、`AddChannel`、`UpdateChannel`、`RemoveChannel`、`StartChannelSetup`、`PollChannelSetup`、`CancelChannelSetup`、`WaitForChannelSetup`，以及对应的 `FeishuSetup` 方法 |
 | [发布或添加 Skill](../build/skills.md) | `UploadSkill`、`UploadSkillVersion`、`ListSkills`、`DeleteSkill`、`ListAgentSkills`、`PutAgentSkill`、`DeleteAgentSkill` |
 | [管理 Session](../build/session-operations.md) | `CreateSession`、`GetSession`、`ListSessions`、`ListSessionPage`、`ArchiveSession`、`DeleteSession`、`GetRunOutput` |
 | 读取或修改 Session 的模型与 thinking 档位 | `GetSessionModel`、`UpdateSessionModel` |

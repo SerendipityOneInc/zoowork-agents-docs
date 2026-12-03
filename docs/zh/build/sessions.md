@@ -1,8 +1,8 @@
 ---
 lang: zh-CN
-description: 创建 Session、选择 Agent 配置、发送首条消息并继续对话。
+description: 创建 Session、选择 Agent 配置、发送首条消息、继续对话，并由后端为聊天平台的对话创建 Session。
 source: /en/build/sessions
-source_hash: 662acd6f56c408de569aab5ce162de6bcfe05b460e1691e3f79dd3633af7c4d1
+source_hash: 7639e19296d99c4bebb2a951555106419e106bcaf2d5f2c287f8a46ff9dae14d
 ---
 
 # 创建 Session
@@ -263,6 +263,22 @@ curl -N -G "$ZOOWORK_BASE_URL/agents/$AGENT_ID/sessions/$SESSION_ID/events/strea
 :::
 
 curl 中的 `EVENT_CURSOR` 是第一回合最后处理的 SSE `id:` 值。成功处理后保存 cursor，将它作为 opaque token。timeout、重连、interrupt 和工具响应见 [事件与流式响应](./events.md)。读取状态和历史、列出、归档或删除见 [Session 操作](./session-operations.md)。
+
+## 从聊天平台创建 Session {#chat-platforms}
+
+要让用户在企业微信、飞书、Slack 或其他聊天平台里和 Agent 对话，把平台的机器人接到你的应用，
+由后端创建普通的 Session：
+
+1. 通过聊天平台自己的 API 接收消息，并识别发送者。
+2. 在你的应用里找到这段对话对应的 Session；新对话则[创建一个](#create-a-session)。
+   用户之间不能共享文件或 Memory 时，使用 [`isolation: "session"`](#choose-an-isolation-mode)
+   或[每用户一个 Agent](./per-user-agents.md)。
+3. 把消息[发送](./events.md#user-message)到这个 Session，读取[事件流](./events.md#streaming-a-turn)，
+   再通过聊天平台的 API 把 Agent 的回复发出去。
+
+每个 Session 都由你的后端创建，所以由它决定谁能访问 Agent、每个 Session 拿到哪些凭据。
+Agent 要代表该用户调用 MCP Server 时，挂载 [Vault](#attach-a-vault-beta)；只有你的后端能访问的服务，
+使用[应用执行的自定义工具](./tools.md#应用执行的自定义工具)。消息路由、发送者校验和投递重试也由你的应用负责。
 
 ## SDK 调用
 
