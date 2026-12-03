@@ -1,5 +1,5 @@
 ---
-description: Create a Session, select its Agent configuration, send the first message, and continue the conversation.
+description: Create a Session, select its Agent configuration, send the first message, continue the conversation, and start Sessions for chat platform conversations from your backend.
 ---
 
 # Start a session
@@ -302,6 +302,27 @@ Store the cursor after successful processing, keeping it opaque. See
 [Events and streaming](./events.md) for timeouts, reconnection, interrupts, and tool responses.
 Use [Session operations](./session-operations.md) to retrieve state and history, list Sessions,
 or archive and delete them.
+
+## Sessions from a chat platform {#chat-platforms}
+
+To let people talk to an Agent in WeCom, Feishu, Slack, or another chat platform, connect the
+platform's bot to your application and create ordinary Sessions from your backend:
+
+1. Receive messages through the chat platform's own API, and identify the sender.
+2. Look up the Session for that conversation in your application, or
+   [create one](#create-a-session) for a new conversation. Use
+   [`isolation: "session"`](#choose-an-isolation-mode) or
+   [an Agent per user](./per-user-agents.md) when users must not share files or Memory.
+3. [Send the message](./events.md#user-message) to that Session, read the
+   [event stream](./events.md#streaming-a-turn), and send the Agent's reply through the chat
+   platform's API.
+
+Because your backend creates each Session, it decides who can reach the Agent and which
+credentials the Session gets. Attach a [Vault](#attach-a-vault-beta) when the Agent calls MCP
+servers on that user's behalf, or use an
+[application-executed custom tool](./tools.md#application-executed-custom-tools) for a service
+that only your backend can reach. Your application also owns message routing, sender checks, and
+delivery retries.
 
 ## SDK calls
 

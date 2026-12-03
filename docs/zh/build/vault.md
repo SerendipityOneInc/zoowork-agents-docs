@@ -2,7 +2,7 @@
 title: Vault（Beta）
 description: "Beta：把 MCP Server 的凭据存入 Vault（每个用户自己的，或所有 Session 共用的一份），绑定到 Sessions，并在用户离开时撤销。"
 source: /en/build/vault
-source_hash: 2bc602c81a9384f0abe1294f39ca2c8c19f2ebddd0cc071606b7a19babd42da3
+source_hash: df16c7029f4fb8890b3451c41e853a29164fab7c708f7b6ef3b52c0574a024ae
 ---
 
 # Vault（Beta）
@@ -364,7 +364,8 @@ binding 的 `profile` 在创建 Session 时确定：
 本 beta 不支持：
 
 - 把凭据委托给派生的 Session 或 Schedule。Schedule 不能指向持有 Vault 凭据的 Session。
-- 聊天渠道会话和 ZooWork 自己的应用。只有当你的后端通过 API 创建 Session 时，才接受 Vault 字段。
+- 来自[渠道](./channels.md)（已弃用）的会话，以及 ZooWork 自己的应用。只有当你的后端通过 API 创建 Session 时，
+  才接受 Vault 字段，见[从聊天平台创建 Session](./sessions.md#chat-platforms)。
 - 供 sandbox 中命令使用的凭据，或配置在 Environment 上的凭据。
 - 延长 binding。binding 过期后，请创建新的 Session。
 

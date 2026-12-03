@@ -1,8 +1,14 @@
 ---
-description: Connect WeChat, WeCom, Feishu, Slack, or DingTalk to an Agent, then check, change, or remove the connection.
+description: "Deprecated: connect WeChat, WeCom, Feishu, Slack, or DingTalk to an Agent, then check, change, or remove the connection. New integrations connect the chat platform from their own backend."
 ---
 
-# Channels
+# Channels (deprecated)
+
+::: warning Deprecated
+Channels are deprecated. Existing connections keep working, but do not build new integrations
+on them. Connect the chat platform to your application and create Sessions from your backend
+instead; see [Sessions from a chat platform](./sessions.md#chat-platforms).
+:::
 
 A channel connects a chat platform account to an Agent. Messages sent to that account reach
 the Agent, and the Agent replies on the same platform. Your backend creates the connection with
@@ -245,23 +251,9 @@ curl "$ZOOWORK_BASE_URL/agents/$AGENT_ID/channels/weixin/remove" \
 
 The full list of channel error codes is in [Errors](../reference/errors.md#channel-errors).
 
-## Connect your own chat application
-
-If a platform is not listed above, or your application must own message routing, connect the
-chat platform to ordinary API Sessions from your backend:
-
-1. Receive messages through the chat platform's own API and authenticate the sender.
-2. Look up the sender's Agent and Session in your application. Use
-   [an Agent per user](./per-user-agents.md) when users must not share persisted files.
-3. [Create a Session](./sessions.md) for a new conversation, or
-   [send events](./events.md#user-message) to its existing Session.
-4. Read the [event stream](./events.md#streaming-a-turn) and send the Agent's response through
-   the chat platform's API.
-
-Your application then owns message routing, user access checks, and delivery retries.
-
 ## Next steps
 
+- [Sessions from a chat platform](./sessions.md#chat-platforms): connect a chat platform from your backend instead.
 - [Sessions](./sessions.md): read the conversations a channel starts.
 - [Agent lifecycle](./agents.md#agent-lifecycle): start the Agent so its connections come online.
 - [Errors](../reference/errors.md#channel-errors): every channel error code.

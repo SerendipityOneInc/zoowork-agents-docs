@@ -380,8 +380,9 @@ Not supported in this beta:
 
 - Delegating credentials to spawned Sessions or to Schedules. A Schedule cannot target a
   Session that has Vault credentials.
-- Chat channel conversations and ZooWork's own apps. Vault fields are accepted only when your
-  backend creates a Session through the API.
+- Conversations from [channels](./channels.md), which are deprecated, and ZooWork's own apps.
+  Vault fields are accepted only when your backend creates a Session through the API; see
+  [Sessions from a chat platform](./sessions.md#chat-platforms).
 - Credentials for commands in the sandbox, or credentials configured on an Environment.
 - Extending a binding. When a binding expires, create a new Session.
 

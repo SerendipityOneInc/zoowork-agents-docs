@@ -47,7 +47,7 @@ Use the linked guides for request and response fields, limits, and availability.
 | Share, install, or update an Agent | `CreateShareLink`, `ListShareLinks`, `RevokeShareLink`, `PreviewInstall`, `InstallSharedAgent`, `ListInstalledAgents`, `UpdateInstalledAgent`, `GetUpdateStatus` |
 | Inspect saved Build revisions | `ListRevisions`, `GetRevisionDiff` |
 | [Choose a model](./models.md) | `ListModels` |
-| [Connect a channel](../build/channels.md) | `ListChannels`, `AddChannel`, `UpdateChannel`, `RemoveChannel`, `StartChannelSetup`, `PollChannelSetup`, `CancelChannelSetup`, `WaitForChannelSetup`, and the corresponding `FeishuSetup` helpers |
+| [Connect a channel](../build/channels.md) (deprecated) | `ListChannels`, `AddChannel`, `UpdateChannel`, `RemoveChannel`, `StartChannelSetup`, `PollChannelSetup`, `CancelChannelSetup`, `WaitForChannelSetup`, and the corresponding `FeishuSetup` helpers |
 | [Publish or attach a Skill](../build/skills.md) | `UploadSkill`, `UploadSkillVersion`, `ListSkills`, `DeleteSkill`, `ListAgentSkills`, `PutAgentSkill`, `DeleteAgentSkill` |
 | [Manage Sessions](../build/session-operations.md) | `CreateSession`, `GetSession`, `ListSessions`, `ListSessionPage`, `ArchiveSession`, `DeleteSession`, `GetRunOutput` |
 | Read or update a Session's model and thinking level | `GetSessionModel`, `UpdateSessionModel` |

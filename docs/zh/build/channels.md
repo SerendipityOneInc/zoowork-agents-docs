@@ -1,11 +1,16 @@
 ---
-title: 渠道
-description: 把微信、企业微信、飞书、Slack 或钉钉连接到 Agent，并查看、修改或移除连接。
+title: 渠道（已弃用）
+description: "已弃用：把微信、企业微信、飞书、Slack 或钉钉连接到 Agent，并查看、修改或移除连接。新的集成由自己的后端接入聊天平台。"
 source: /en/build/channels
-source_hash: 351b0150d2649011aeb389f1873ff77fd01526707d7c8bb2f92fdb245448dbc8
+source_hash: 8ab5f0490453cc83a1414b358d8f03a1fc2fc3d4364644b8a192fe59f3394508
 ---
 
-# 渠道
+# 渠道（已弃用）
+
+::: warning 已弃用
+渠道已弃用。已有的连接仍可使用，但不要在它上面构建新的集成。请把聊天平台接到你的应用，
+由后端创建 Session，见[从聊天平台创建 Session](./sessions.md#chat-platforms)。
+:::
 
 渠道把一个聊天平台账号连接到 Agent。发给这个账号的消息会到达 Agent，Agent 的回复也通过同一个平台发回。连接由你的后端用 API key 创建；聊天账号的所有者要么扫码，要么把应用凭据交给你。
 
@@ -213,19 +218,9 @@ curl "$ZOOWORK_BASE_URL/agents/$AGENT_ID/channels/weixin/remove" \
 
 完整的渠道错误码见[错误](../reference/errors.md#channel-errors)。
 
-## 接入自己的聊天应用 {#connect-your-own-chat-application}
-
-如果你要用的平台不在上面的列表里，或者你的应用必须自己负责消息路由，可以在后端把聊天平台接到普通的 API Session 上：
-
-1. 通过聊天平台自己的 API 接收消息，并认证发送者。
-2. 在你的应用中找到该发送者对应的 Agent 和 Session。用户之间不能共享持久化文件时，使用[每个用户一个 Agent](./per-user-agents.md)。
-3. 新对话时[创建 Session](./sessions.md)，已有对话则向它的 Session [发送事件](./events.md#user-message)。
-4. 读取[事件流](./events.md#streaming-a-turn)，再通过聊天平台的 API 把 Agent 的回复发出去。
-
-这种方式下，消息路由、用户访问检查和投递重试都由你的应用负责。
-
 ## 下一步
 
+- [从聊天平台创建 Session](./sessions.md#chat-platforms)：改由后端接入聊天平台。
 - [Session](./sessions.md)：读取渠道发起的对话。
 - [Agent 生命周期](./agents.md#agent-生命周期)：启动 Agent，让它的连接上线。
 - [错误](../reference/errors.md#channel-errors)：所有渠道错误码。

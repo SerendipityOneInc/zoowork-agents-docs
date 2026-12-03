@@ -2,7 +2,7 @@
 title: TypeScript SDK 参考
 description: 查询公共 API 的 TypeScript SDK 方法、thinking 类型、helper 和错误类。
 source: /en/reference/typescript-sdk
-source_hash: d6d39deff55cc2e793428be43d7948da107477eef2486cfdd3391e98c2b6a57d
+source_hash: b338e762a4e0455a9ab1a215a5833392cc890d18bae4d7586a16ee9e03cdbddd
 ---
 
 # TypeScript SDK 参考
@@ -139,9 +139,9 @@ auth: { apiKey: process.env.ZOOWORK_API_KEY! }
 | `putAgentSkill(agentId, skillId, opts?)` | `Promise<{ config_version?: number; warnings?: string[] }>` | 为 key 可见的 Skill 创建或更新 assignment。见 [Skills](../build/skills.md)。 |
 | `deleteAgentSkill(agentId, skillId)` | `Promise<void>` | 卸载一个 skill。 |
 
-**渠道**
+**渠道（已弃用）**
 
-每个 Agent 在每个平台上有一个连接。不传 `account`，或者传 `'default'`；其他名称返回 `400 channel.account_invalid`。见[渠道](../build/channels.md)。
+渠道已弃用，新的集成应[由后端接入聊天平台](../build/sessions.md#chat-platforms)。每个 Agent 在每个平台上有一个连接。不传 `account`，或者传 `'default'`；其他名称返回 `400 channel.account_invalid`。见[渠道](../build/channels.md)。
 
 | 方法 | 返回 | 做什么 |
 |---|---|---|

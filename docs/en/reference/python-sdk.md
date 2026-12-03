@@ -177,8 +177,10 @@ sends no header.
 | `put_agent_skill(agent_id, skill_id, *, enabled=True, version_pin=None)` | `JsonObject` | Creates or updates an assignment for a Skill visible to the key. |
 | `delete_agent_skill(agent_id, skill_id)` | `None` | Deletes an explicit Skill assignment. |
 
-**Channels**
+**Channels (deprecated)**
 
+Channels are deprecated; new integrations should
+[connect the chat platform from their backend](../build/sessions.md#chat-platforms).
 Each Agent has one connection per platform. Omit `account`, or pass `"default"`; other names
 return `400 channel.account_invalid`. See [Channels](../build/channels.md) and
 [Channel methods](#channel-methods).
@@ -701,7 +703,7 @@ from the global catalog. To exclude it, use an assignment with `enabled=False`.
 
 ---
 
-### Channel methods {#channel-methods}
+### Channel methods (deprecated) {#channel-methods}
 
 ```python
 async def list_channels(agent_id: str) -> list[JsonObject]
