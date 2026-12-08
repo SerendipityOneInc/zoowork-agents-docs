@@ -217,6 +217,9 @@ synthesized locally, so no server response explains it.
 | `getArtifact(agentId, artifactId)` | `Promise<ArtifactRecord>` | One artifact row. Its `status` is `pending`, `ready`, `failed`, or `deleted`, and only a `ready` row carries a resolvable `url`. Foreign and unknown ids are both 404. |
 | `downloadArtifact(agentId, artifactId)` | `Promise<{ artifact_id?: string; url?: string }>` | Returns an access URL for a `ready` artifact. Treat it as a bearer capability. Resolver URLs check deletion/access version; previously issued presigned object-store URLs are not guaranteed to be immediately revoked on deletion. The URL need not change on every call. A row that never finalized answers `409 artifact_not_ready`. See [Files and artifacts](../build/files.md). |
 | `deleteArtifact(agentId, artifactId)` | `Promise<ArtifactRecord>` | Deletes one artifact and returns the row as the engine leaves it. |
+| `readConversationAttachment(agentId, sessionId, attachmentId)` | `Promise<Uint8Array>` | Reads a file the Agent delivered to a Session (`attachment.created` event `id` plus `:0`). Works for every Session, including one created with `isolation: "session"`. See [Download generated files](../build/tools.md#download-generated-files). |
+| `streamConversationAttachment(agentId, sessionId, attachmentId)` | `Promise<ReadableStream<Uint8Array>>` | Same file as a stream, for large files. |
+| `getConversationAttachmentUrl(agentId, sessionId, attachmentId)` | `Promise<ConversationAttachmentUrl>` | Returns `{url}`, a bearer credential. An isolated Session answers `409 attachment_stream_required`. |
 
 **Automation: schedules and wake**
 

@@ -261,6 +261,9 @@ deployment verification and the complete workflow.
 | `get_artifact(agent_id, artifact_id)` | `JsonObject` | One Artifact row. |
 | `download_artifact(agent_id, artifact_id)` | `JsonObject` | Returns an access URL for a `ready` Artifact. |
 | `delete_artifact(agent_id, artifact_id)` | `JsonObject` | Deletes one Artifact and returns the row. |
+| `read_conversation_attachment(agent_id, session_id, attachment_id)` | `bytes` | Reads a file the Agent delivered to a Session (`attachment.created` event `id` plus `:0`). Works for every Session, including one created with `isolation: "session"`. See [Download generated files](../build/tools.md#download-generated-files). |
+| `stream_conversation_attachment(agent_id, session_id, attachment_id)` | `AsyncIterator[bytes]` | Same file in chunks, for large files. |
+| `get_conversation_attachment_url(agent_id, session_id, attachment_id)` | `JsonObject` | Returns `{"url"}`, a bearer credential. An isolated Session raises `409 attachment_stream_required`. |
 
 **Automation: schedules and wake**
 

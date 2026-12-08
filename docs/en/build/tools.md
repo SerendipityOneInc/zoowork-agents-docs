@@ -524,46 +524,55 @@ Each generated file produces an `attachment.created` event. Read `toolName`, `to
 `fileName`, `mimeType`, and `size` from its payload, and treat the other payload fields as
 internal. Do not infer files from the Agent's reply text.
 
-Request a download URL with the event's `id`, then download the file without your API key.
-Treat the URL as a bearer credential. The SDKs do not wrap this route, so call it over HTTP:
+Read each file with the event's `id` followed by `:0`; each `attachment.created` event carries
+one file.
 
 ::: code-group
 
 ```ts [TypeScript]
 import { writeFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 
-// ZOOWORK_BASE_URL is the Service API base URL from Authentication.
 const events = await client.listAllEvents(agentId, sessionId, { types: ['attachment.created'] })
 for (const ev of events) {
   if (!ev.id) continue
-  const route = `${process.env.ZOOWORK_BASE_URL}/agents/${agentId}/conversations/${sessionId}/attachments/${ev.id}:0/download`
-  const res = await fetch(route, { headers: { Authorization: `Bearer ${process.env.ZOOWORK_API_KEY}` } })
-  if (!res.ok) throw new Error(`Download URL failed: ${res.status}`)
-  const { url } = (await res.json()) as { url: string }
-  const file = await fetch(url)
-  if (!file.ok) throw new Error(`Download failed: ${file.status}`)
-  await writeFile(String(ev.payload.fileName), Buffer.from(await file.arrayBuffer()))
+  const data = await client.readConversationAttachment(agentId, sessionId, `${ev.id}:0`)
+  await writeFile(basename(String(ev.payload.fileName)), data)
 }
 ```
 
 ```python [Python]
-import os
 from pathlib import Path
-import httpx
 
 events = await client.list_all_events(agent_id, session_id, types=["attachment.created"])
-base = os.environ["ZOOWORK_BASE_URL"]  # the Service API base URL from Authentication
-headers = {"Authorization": f"Bearer {os.environ['ZOOWORK_API_KEY']}"}
-async with httpx.AsyncClient(follow_redirects=True) as http:
-    for event in events:
-        if not event.id:
-            continue
-        route = f"{base}/agents/{agent_id}/conversations/{session_id}/attachments/{event.id}:0/download"
-        response = await http.get(route, headers=headers)
-        response.raise_for_status()
-        file = await http.get(response.json()["url"])
-        file.raise_for_status()
-        Path(event.payload["fileName"]).write_bytes(file.content)
+for event in events:
+    if not event.id:
+        continue
+    data = await client.read_conversation_attachment(agent_id, session_id, f"{event.id}:0")
+    Path(Path(event.payload["fileName"]).name).write_bytes(data)
+```
+
+```go [Go]
+// Imports: os, path/filepath, zoowork "github.com/SerendipityOneInc/zoowork-sdk-go"
+events, err := client.ListAllEvents(ctx, agentID, sessionID, zoowork.ListAllEventsOptions{
+    Types: []string{"attachment.created"},
+})
+if err != nil {
+    return err
+}
+for _, event := range events {
+    if event.ID == "" {
+        continue
+    }
+    data, err := client.ReadConversationAttachment(ctx, agentID, sessionID, event.ID+":0")
+    if err != nil {
+        return err
+    }
+    name, _ := event.Payload["fileName"].(string)
+    if err := os.WriteFile(filepath.Base(name), data, 0o600); err != nil {
+        return err
+    }
+}
 ```
 
 ```bash [curl]
@@ -577,10 +586,21 @@ curl -L -sS --fail-with-body "$FILE_URL" --output generated-file
 
 :::
 
-The attachment ID is the event `id` followed by `:0`; each `attachment.created` event carries
-one file. The response is `{url}`. In a Session created with `isolation: "session"`, the route
-returns `409 attachment_stream_required`; request `.../attachments/{id}/content` instead, which
-streams the file through the API rather than returning a URL.
+`readConversationAttachment` (`read_conversation_attachment` in Python,
+`ReadConversationAttachment` in Go) works for every Session. It requests a short-lived download
+URL and downloads the file without your API key. A Session created with `isolation: "session"`
+returns no URL, so the SDK reads the file through the API instead. To process a large file in
+chunks, use `streamConversationAttachment` (`stream_conversation_attachment`,
+`StreamConversationAttachment`).
+
+To hand the file to a browser, request only the URL with `getConversationAttachmentUrl`
+(`get_conversation_attachment_url`, `GetConversationAttachmentURL`). It returns `{url}`. Treat
+the URL as a bearer credential. In a Session created with `isolation: "session"`, it fails with
+`409 attachment_stream_required`.
+
+Over HTTP, `GET .../attachments/{id}/download` returns `{url}`, as in the curl example. In an
+isolated Session it returns `409 attachment_stream_required`; request
+`.../attachments/{id}/content` with your API key instead, which returns the file content.
 
 A `video_generate` result is also published as an Artifact of the Session. Download a video
 with `listArtifacts` and `downloadArtifact`; see [Files and artifacts](./files.md).

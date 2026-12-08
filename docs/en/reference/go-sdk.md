@@ -54,6 +54,7 @@ Use the linked guides for request and response fields, limits, and availability.
 | [Send or read events](../build/events.md) | `PostEvents`, `ListEvents`, `ListEventsPage`, `ListAllEvents`, `StreamEvents` |
 | [Resolve tool activity](../build/tools.md) | `ListApprovals`, `ListApprovalPage`, `GetApproval`, `ResolveApproval`, `ListCustomToolCalls`, `ListCustomToolCallPage`, `GetCustomToolCall`, `ResolveCustomToolCall` |
 | [Transfer files and artifacts](../build/files.md) | `UploadFile`, `ListArtifacts`, `GetArtifact`, `DownloadArtifact`, `DeleteArtifact` |
+| [Download generated files](../build/tools.md#download-generated-files) | `ReadConversationAttachment`, `StreamConversationAttachment`, `GetConversationAttachmentURL` |
 | [Schedule work](../build/schedules.md) | `ListSchedules`, `CreateSchedule`, `GetSchedule`, `UpdateSchedule`, `DeleteSchedule`, `TriggerSchedule`, `ListScheduleRuns`, `Wake` |
 | [Use the sandbox](../build/cloud-sandbox-reference.md) | `Exec` |
 | [Manage Environments](../build/environments.md) | `ListEnvironments`, `GetEnvironment`, `CreateEnvironment`, `ArchiveEnvironment`, `CreateEnvironmentVersion`, `GetEnvironmentVersion` |

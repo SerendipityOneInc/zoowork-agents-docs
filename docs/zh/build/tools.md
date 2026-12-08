@@ -2,7 +2,7 @@
 title: 工具
 description: 配置内置工具，生成图片、视频和语音，接入由应用执行的工具，并观察调用结果。
 source: /en/build/tools
-source_hash: 1fd64a1c65017f69ce7ba052ac1c7e5245b7218190c9b8272a42d0aaf1a6ffd3
+source_hash: 70918e2fb2e53f7c7fef2e39bc880ba2e7b7da54a3fc2779b7e6f93541b7fdc0
 ---
 
 # 工具
@@ -438,51 +438,59 @@ Agent 可以用内置工具生成图片、视频和语音，不需要自己写 c
 `image_generate` 和 `video_generate` 启动后台任务后立即返回。任务完成后结果回到对话中，Agent 通常会等到结果再给出最终回复。
 传入 `save`（`/workspace` 下的 `directory`，可选 `fileName` 和 `overwrite`）时，工具还会把结果写入 workspace；只在确实需要文件留在那里时设置。
 
-### 下载生成的文件
+### 下载生成的文件 {#download-generated-files}
 
 每个生成的文件都会产生一个 `attachment.created` 事件。从 payload 中读取 `toolName`、`toolCallId`、
 `fileName`、`mimeType` 和 `size`，其他 payload 字段视为内部字段。不要根据 Agent 的回复文字推断文件。
 
-用事件的 `id` 请求下载 URL，再下载文件，下载时不要带 API key。把 URL 当作 bearer credential。
-SDK 没有封装这个路由，直接用 HTTP 调用：
+用事件的 `id` 加上 `:0` 读取文件；每个 `attachment.created` 事件只对应一个文件。
 
 ::: code-group
 
 ```ts [TypeScript]
 import { writeFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 
-// ZOOWORK_BASE_URL 是鉴权页中的 Service API base URL。
 const events = await client.listAllEvents(agentId, sessionId, { types: ['attachment.created'] })
 for (const ev of events) {
   if (!ev.id) continue
-  const route = `${process.env.ZOOWORK_BASE_URL}/agents/${agentId}/conversations/${sessionId}/attachments/${ev.id}:0/download`
-  const res = await fetch(route, { headers: { Authorization: `Bearer ${process.env.ZOOWORK_API_KEY}` } })
-  if (!res.ok) throw new Error(`Download URL failed: ${res.status}`)
-  const { url } = (await res.json()) as { url: string }
-  const file = await fetch(url)
-  if (!file.ok) throw new Error(`Download failed: ${file.status}`)
-  await writeFile(String(ev.payload.fileName), Buffer.from(await file.arrayBuffer()))
+  const data = await client.readConversationAttachment(agentId, sessionId, `${ev.id}:0`)
+  await writeFile(basename(String(ev.payload.fileName)), data)
 }
 ```
 
 ```python [Python]
-import os
 from pathlib import Path
-import httpx
 
 events = await client.list_all_events(agent_id, session_id, types=["attachment.created"])
-base = os.environ["ZOOWORK_BASE_URL"]  # 鉴权页中的 Service API base URL
-headers = {"Authorization": f"Bearer {os.environ['ZOOWORK_API_KEY']}"}
-async with httpx.AsyncClient(follow_redirects=True) as http:
-    for event in events:
-        if not event.id:
-            continue
-        route = f"{base}/agents/{agent_id}/conversations/{session_id}/attachments/{event.id}:0/download"
-        response = await http.get(route, headers=headers)
-        response.raise_for_status()
-        file = await http.get(response.json()["url"])
-        file.raise_for_status()
-        Path(event.payload["fileName"]).write_bytes(file.content)
+for event in events:
+    if not event.id:
+        continue
+    data = await client.read_conversation_attachment(agent_id, session_id, f"{event.id}:0")
+    Path(Path(event.payload["fileName"]).name).write_bytes(data)
+```
+
+```go [Go]
+// Imports: os, path/filepath, zoowork "github.com/SerendipityOneInc/zoowork-sdk-go"
+events, err := client.ListAllEvents(ctx, agentID, sessionID, zoowork.ListAllEventsOptions{
+    Types: []string{"attachment.created"},
+})
+if err != nil {
+    return err
+}
+for _, event := range events {
+    if event.ID == "" {
+        continue
+    }
+    data, err := client.ReadConversationAttachment(ctx, agentID, sessionID, event.ID+":0")
+    if err != nil {
+        return err
+    }
+    name, _ := event.Payload["fileName"].(string)
+    if err := os.WriteFile(filepath.Base(name), data, 0o600); err != nil {
+        return err
+    }
+}
 ```
 
 ```bash [curl]
@@ -496,9 +504,19 @@ curl -L -sS --fail-with-body "$FILE_URL" --output generated-file
 
 :::
 
-attachment ID 是事件 `id` 加上 `:0`；每个 `attachment.created` 事件只对应一个文件。响应是 `{url}`。
-在使用 `isolation: "session"` 创建的 Session 中，这个路由返回 `409 attachment_stream_required`；
-改为请求 `.../attachments/{id}/content`，它通过 API 直接返回文件内容，而不是返回 URL。
+`readConversationAttachment`（Python 中为 `read_conversation_attachment`，Go 中为
+`ReadConversationAttachment`）适用于所有 Session。它先请求一个短期有效的下载 URL，再下载文件，下载时
+不带 API key。使用 `isolation: "session"` 创建的 Session 不返回 URL，SDK 会改为通过 API 读取文件。
+需要分块处理大文件时，使用 `streamConversationAttachment`（`stream_conversation_attachment`、
+`StreamConversationAttachment`）。
+
+如果要把文件交给浏览器，用 `getConversationAttachmentUrl`（`get_conversation_attachment_url`、
+`GetConversationAttachmentURL`）只获取 URL，它返回 `{url}`。把 URL 当作 bearer credential。在使用
+`isolation: "session"` 创建的 Session 中，它返回 `409 attachment_stream_required`。
+
+直接用 HTTP 时，`GET .../attachments/{id}/download` 返回 `{url}`，见 curl 示例。在 isolation 模式的
+Session 中，它返回 `409 attachment_stream_required`；改为带 API key 请求
+`.../attachments/{id}/content`，它直接返回文件内容。
 
 `video_generate` 的结果同时会发布为该 Session 的 Artifact。下载视频时使用 `listArtifacts` 和
 `downloadArtifact`，见[文件与产物](./files.md)。

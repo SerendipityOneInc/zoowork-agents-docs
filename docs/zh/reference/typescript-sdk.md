@@ -2,7 +2,7 @@
 title: TypeScript SDK 参考
 description: 查询公共 API 的 TypeScript SDK 方法、thinking 类型、helper 和错误类。
 source: /en/reference/typescript-sdk
-source_hash: b338e762a4e0455a9ab1a215a5833392cc890d18bae4d7586a16ee9e03cdbddd
+source_hash: c2611079685c7103cefbb2eb233a46df9497c4a8170a6a5e028817862c5f9012
 ---
 
 # TypeScript SDK 参考
@@ -217,6 +217,9 @@ Artifact 由 agent 自己循环内的 `artifact_publish` 工具发布；这些�
 | `getArtifact(agentId, artifactId)` | `Promise<ArtifactRecord>` | 一行 artifact。它的 `status` 是 `pending`、`ready`、`failed` 或 `deleted`，只有 `ready` 的行才带得出一个可解析的 `url`。外部 id 和未知 id 都是 404。 |
 | `downloadArtifact(agentId, artifactId)` | `Promise<{ artifact_id?: string; url?: string }>` | 为 `ready` artifact 返回访问 URL，将它作为 bearer capability 保管。resolver URL 检查删除状态和 access version；已签发的 object-store presigned URL 不保证在删除时立即撤销。每次调用不一定更换 URL。未 finalize 的行返回 `409 artifact_not_ready`。见[文件与产物](../build/files.md)。 |
 | `deleteArtifact(agentId, artifactId)` | `Promise<ArtifactRecord>` | 删除一个 artifact，返回引擎留下的那行。 |
+| `readConversationAttachment(agentId, sessionId, attachmentId)` | `Promise<Uint8Array>` | 读取 Agent 交付到 Session 的文件（`attachment.created` 事件的 `id` 加 `:0`）。适用于所有 Session，包括使用 `isolation: "session"` 创建的 Session。见[下载生成的文件](../build/tools.md#download-generated-files)。 |
+| `streamConversationAttachment(agentId, sessionId, attachmentId)` | `Promise<ReadableStream<Uint8Array>>` | 以流的形式返回同一个文件，用于大文件。 |
+| `getConversationAttachmentUrl(agentId, sessionId, attachmentId)` | `Promise<ConversationAttachmentUrl>` | 返回 `{url}`，它是 bearer credential。isolation 模式的 Session 返回 `409 attachment_stream_required`。 |
 
 **自动化：定时任务与 wake**
 

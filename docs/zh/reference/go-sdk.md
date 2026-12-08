@@ -1,7 +1,7 @@
 ---
 description: 安装和配置 ZooWork Go SDK，查找 client 方法，并处理事件、webhook 和 API 错误。
 source: /en/reference/go-sdk
-source_hash: 386db40093100389713fb5674973e04cc42b8838aefa09d814b296a96f4a122c
+source_hash: bcd2a5f07cdbe65f89603582037356979a3705f536cabfa227d364cb4278c30c
 ---
 
 # Go SDK 参考
@@ -52,6 +52,7 @@ go get github.com/SerendipityOneInc/zoowork-sdk-go
 | [发送或读取事件](../build/events.md) | `PostEvents`、`ListEvents`、`ListEventsPage`、`ListAllEvents`、`StreamEvents` |
 | [处理工具调用](../build/tools.md) | `ListApprovals`、`ListApprovalPage`、`GetApproval`、`ResolveApproval`、`ListCustomToolCalls`、`ListCustomToolCallPage`、`GetCustomToolCall`、`ResolveCustomToolCall` |
 | [传输文件和产物](../build/files.md) | `UploadFile`、`ListArtifacts`、`GetArtifact`、`DownloadArtifact`、`DeleteArtifact` |
+| [下载生成的文件](../build/tools.md#download-generated-files) | `ReadConversationAttachment`、`StreamConversationAttachment`、`GetConversationAttachmentURL` |
 | [安排任务](../build/schedules.md) | `ListSchedules`、`CreateSchedule`、`GetSchedule`、`UpdateSchedule`、`DeleteSchedule`、`TriggerSchedule`、`ListScheduleRuns`、`Wake` |
 | [使用沙箱](../build/cloud-sandbox-reference.md) | `Exec` |
 | [管理 Environment](../build/environments.md) | `ListEnvironments`、`GetEnvironment`、`CreateEnvironment`、`ArchiveEnvironment`、`CreateEnvironmentVersion`、`GetEnvironmentVersion` |

@@ -2,7 +2,7 @@
 title: Python SDK 参考
 description: 查询公共 API 的 Python SDK client 方法、签名、导出类型、event 与 webhook helper，以及错误类。
 source: /en/reference/python-sdk
-source_hash: 83cfc57e19d9f63f87df29c41ec8365830388afbb9b63733d03a807b3ad996ec
+source_hash: 7946108cc766b4fd3b4d578cb082f3814da83cbaf8392e795cfd7a95b6c16626
 ---
 
 # Python SDK 参考
@@ -227,6 +227,9 @@ SDK 从不重试请求。非 2xx 响应抛 [`ZooworkError`](#errors)。带 `idem
 | `get_artifact(agent_id, artifact_id)` | `JsonObject` | 一条 Artifact 记录。 |
 | `download_artifact(agent_id, artifact_id)` | `JsonObject` | 返回 `ready` 状态 Artifact 的访问 URL。 |
 | `delete_artifact(agent_id, artifact_id)` | `JsonObject` | 删除一个 Artifact，并返回该记录。 |
+| `read_conversation_attachment(agent_id, session_id, attachment_id)` | `bytes` | 读取 Agent 交付到 Session 的文件（`attachment.created` 事件的 `id` 加 `:0`）。适用于所有 Session，包括使用 `isolation: "session"` 创建的 Session。见[下载生成的文件](../build/tools.md#download-generated-files)。 |
+| `stream_conversation_attachment(agent_id, session_id, attachment_id)` | `AsyncIterator[bytes]` | 分块返回同一个文件，用于大文件。 |
+| `get_conversation_attachment_url(agent_id, session_id, attachment_id)` | `JsonObject` | 返回 `{"url"}`，它是 bearer credential。isolation 模式的 Session 抛出 `409 attachment_stream_required`。 |
 
 **自动化：schedules 和 wake**
 
