@@ -139,7 +139,7 @@ review, especially changes to external systems or calls that spend money. Set it
 
 For background work, choose which tools may run without further review and use
 `always_allow` only for that scope. Keep required review in place and provide a decision
-handler throughout the run, including repeated `process` calls and `artifact_publish`.
+handler throughout the run, including repeated `process` calls and `deliver_files`.
 Automatically approving every request adds no review over `always_allow` and leaves the task
 dependent on every response arriving in time. Sandbox isolation does not prevent an `exec`
 command from reaching external systems or incurring charges.

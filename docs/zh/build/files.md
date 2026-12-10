@@ -2,12 +2,12 @@
 title: 文件与产物
 description: 把文件发送给 Agent，让它创建工作区文件，再发布和下载产物。
 source: /en/build/files
-source_hash: ed54c511cfed9ea0140625f5efc0628d2c2e8af5a5f1d01daa2c137910a8d339
+source_hash: 00ef0fa30ee33359203fca20acaf29020078c1fd7ca55cf96f83f837b0a38674
 ---
 
 # 文件与产物
 
-把输入文件上传到 Agent 的 `/workspace`，或者在 Session 消息中以文本提供任务数据，再让 Agent 处理。需要获取输出时，让 Agent 发布 Artifact，然后通过 API 或 SDK 下载已发布的记录。
+把输入文件上传到 Agent 的 `/workspace`，或者在 Session 消息中以文本提供任务数据，再让 Agent 处理。需要获取输出时，让 Agent 用 `deliver_files` 交付文件。这个工具会把文件发布为 Artifact，再通过 API 或 SDK 下载已发布的记录。
 
 工作区文件是某个路径上的当前文件。Artifact 是单独发布的副本，有自己的 ID 和下载 URL。修改工作区文件不会改变已发布的 Artifact。
 
@@ -79,9 +79,9 @@ jq -n --arg data "$(base64 < report.pdf | tr -d '\n')" \
 
 上传通过沙箱命令 API 完成，每个请求携带约 72 KB，速度约为每秒 100 KB，适合几 MB 以内的文件。curl 请求把整个文件放在一个请求里，约 90 KB 以内可用。上传要求使用默认的 `sandbox.scope: 'agent'`。
 
-## 1. 让 Agent 创建并发布文件 {#1-ask-the-agent-to-create-and-publish-a-file}
+## 1. 让 Agent 创建并交付文件 {#1-ask-the-agent-to-create-and-publish-a-file}
 
-创建一个 Session，在第一条消息中提供任务数据。Agent 使用文件工具创建报告，再通过 `artifact_publish` 发布：
+创建一个 Session，在第一条消息中提供任务数据。Agent 使用文件工具创建报告，再通过 `deliver_files` 交付：
 
 ::: code-group
 
@@ -90,7 +90,7 @@ const session = await client.createSession(agentId, {
   "initial_events": [
     {
       "type": "user.message",
-      "content": "Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then publish it with artifact_publish and return the Artifact."
+      "content": "Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then deliver it with deliver_files."
     }
   ]
 })
@@ -103,7 +103,7 @@ session = await client.create_session(agent_id,
         "initial_events": [
             {
                 "type": "user.message",
-                "content": "Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then publish it with artifact_publish and return the Artifact."
+                "content": "Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then deliver it with deliver_files."
             }
         ]
     },
@@ -117,14 +117,16 @@ session=$(curl -sS --fail-with-body "$ZOOWORK_BASE_URL/agents/$AGENT_ID/sessions
   -H 'Content-Type: application/json' \
   -d '{"initial_events":[{
     "type":"user.message",
-    "content":"Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then publish it with artifact_publish and return the Artifact."
+    "content":"Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then deliver it with deliver_files."
   }]}')
 SESSION_ID=$(jq -er '.session_id' <<<"$session")
 ```
 
 :::
 
-prompt 请求一次工具调用，不保证它一定发生。读取 event stream，确认 Agent 已处理文件并发布结果：
+`deliver_files` 的参数是 `paths`，即 `/workspace` 下已有、非空的 regular file 列表，可以是绝对路径，也可以相对于工作区；目录和 symlink 会被拒绝。它把每个文件发布为 Artifact，作为附件加入当前回合，并返回回执，每个文件一项。每项的 `status` 是 `added`；本 Session 中已经交付过内容相同的文件时是 `already_attached`；失败时是 `failed`。交付需要 active sandbox 和当前 Agent run。direct upload 路径支持最大 100 MiB 的文件；fallback 路径支持最大 25 MiB。Agent 创建文件后，不会自动交付。
+
+prompt 请求一次工具调用，不保证它一定发生。读取 event stream，确认 Agent 已处理文件并交付结果：
 
 ::: code-group
 
@@ -155,13 +157,11 @@ curl -N -sS --fail-with-body \
 
 :::
 
-等待 `run.finished`，确认 `payload.status` 为 `succeeded`，然后按 Ctrl+C。stream 会继续为后续回合保持连接。发布失败或需要审批时，先查看 [Session events](./events.md)，再请求下载。
+等待 `run.finished`，确认 `payload.status` 为 `succeeded`，然后按 Ctrl+C。stream 会继续为后续回合保持连接。交付失败或需要审批时，先查看 [Session events](./events.md)，再请求下载。
 
 ## 2. 下载已发布的 Artifact {#4-download-the-published-artifact}
 
-`artifact_publish` 发布 `/workspace` 下已有、非空的 regular file；目录和 symlink 会被拒绝。参数是 `path`，可以是绝对路径，也可以相对于工作区。发布需要 active sandbox 和当前 Agent run。direct upload 路径支持最大 100 MiB 的文件；fallback 发布路径支持最大 25 MiB。Agent 创建文件后，不会自动把它发布为 Artifact。
-
-按这个 session 和 source path 列出 Artifacts：
+每个交付的文件还会产生一条 `attachment.created` 事件，可以用它直接下载文件，见[下载生成的文件](./tools.md#下载生成的文件)。如果要用已发布的 Artifact，按这个 session 和 source path 列出 Artifacts：
 
 ::: code-group
 

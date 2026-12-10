@@ -1,8 +1,8 @@
 ---
 title: 工具
-description: 配置内置工具，生成图片、视频和语音，接入由应用执行的工具，并观察调用结果。
+description: 配置内置工具，把工作交给其他 Session 和 Agent，生成图片、视频和语音，接入由应用执行的工具，并观察调用结果。
 source: /en/build/tools
-source_hash: 1fd64a1c65017f69ce7ba052ac1c7e5245b7218190c9b8272a42d0aaf1a6ffd3
+source_hash: 75c42c3653f910b990d764e73ded4a51c65539cd2ee1ab8c2646c24e8869dcb7
 ---
 
 # 工具
@@ -13,16 +13,27 @@ ZooWork 通过托管 runtime 执行内置工具。Custom tool 由应用执行并
 
 示例复用[快速开始](../get-started/quickstart.md)中的 client 和 Agent。Python 调用在 async 函数中运行。curl 先完成[鉴权](../get-started/authentication.md)中的环境变量设置。
 
-## Agent 基础工具
+## 内置工具
 
-普通的 active Agent 在 `tool_policy` 为空时，默认可以看到下面这些常用工具。本页不列出全部工具：完整的工具面由 runtime 和部署配置决定，[媒体生成工具](#media-generation-tools)和其他页面介绍的工具同样可用。可见不保证调用成功：沙箱 backend 或 Web proxy 仍需可用，文件访问和网络请求也受各自的限制。
+`tool_policy` 为空的 Agent 有下面这些内置工具。本页不列出全部工具：完整的工具面由 runtime 和部署配置决定。工具可用不保证调用成功：沙箱 backend 或 Web proxy 仍需可用，文件访问和网络请求也受各自的限制。
+
+| Agent 处理的对象 | 工具 | 说明位置 |
+|---|---|---|
+| 沙箱中的文件和命令 | `read`、`glob`、`grep`、`write`、`edit`、`apply_patch`、`exec`、`process` | [文件、命令和 Web](#files-commands-and-the-web) |
+| Web | `web_fetch`、`web_search`、`web_image_search` | [文件、命令和 Web](#files-commands-and-the-web) |
+| 之前的对话、其他 Session 和其他 Agent | `session_search`、`agents_list`、`sessions_spawn`、`sessions_send`、`sessions_list`、`sessions_history` | [把工作交给其他 Session 和 Agent](#hand-work-to-other-sessions-and-agents) |
+| 记忆 | `memory_create`、`memory_search`、`memory_update`、`memory_delete` | [Agent Memory](./memory.md) |
+| 交给应用的文件 | `deliver_files` | [文件与产物](./files.md) |
+| 读取 PDF 和图片 | `pdf`、`image` | [图像与 PDF 工具](#图像与-pdf-工具) |
+| 生成图片、视频和语音 | `image_generate`、`video_generate`、`tts`、`tts_voices` | [媒体生成工具](#media-generation-tools) |
+
+### 文件、命令和 Web {#files-commands-and-the-web}
 
 | 工具 | Agent 可以做什么 | 边界 |
 |---|---|---|
 | `read` | 读取沙箱中的文件。 | 相对路径从 `/workspace` 解析。 |
 | `glob` | 按 glob 模式查找沙箱文件。 | 只读。`tool_policy.deny` 匹配到 `read` 时一起隐藏；写了显式 `allow` 列表时要列上它。 |
 | `grep` | 按正则或固定字符串搜索沙箱中的文本文件。 | 只读。和 `glob` 一样受 `read` 规则约束。 |
-| `session_search` | 搜索之前对话的原文，包括已从 context 压缩掉的部分。 | 只读。搜索当前 Session 和它派生的 Session。 |
 | `write` | 新建或覆盖沙箱中的文件。 | 只能写入声明的可写目录。 |
 | `edit` | 修改已有文件中的文字。 | 同样受可写目录限制。 |
 | `apply_patch` | 对沙箱文件应用 patch。 | 同样受可写目录限制。 |
@@ -39,6 +50,27 @@ ZooWork 通过托管 runtime 执行内置工具。Custom tool 由应用执行并
 沙箱环境中还有平台为自身 runtime 设置的变量，其中包括模型凭据。它们不是对外支持的接口：
 不要在命令或脚本中读取它们，也不要用它们调用模型或其他平台服务。这样发起的模型调用不会记录在 Agent 的 run 中。
 需要生成图片、视频或语音时，让 Agent 使用[媒体生成工具](#media-generation-tools)。
+
+### 把工作交给其他 Session 和 Agent {#hand-work-to-other-sessions-and-agents}
+
+Agent 可以把任务拆给子 Session 执行，子 Session 可以在它自己的 Agent 上，也可以在另一个 Agent 上；它还可以搜索之前的对话。在 Session 消息里提出要求，或在 persona 文档中说明，由 Agent 决定何时调用这些工具。
+
+| 工具 | Agent 可以做什么 | 边界 |
+|---|---|---|
+| `session_search` | 搜索之前对话的原文，包括已从 context 压缩掉的部分。 | 只读。搜索当前 Session 和它启动的 Session。 |
+| `agents_list` | 列出它可以把工作交给的 Agent，带 ID 和描述。 | 只列出运行中的 Agent。 |
+| `sessions_spawn` | 为一个任务启动子 Session，在它自己的 Agent 上或 `agents_list` 中的某个 Agent 上。子 Session 在后台运行，结果返回当前 Session。 | 每个 Session 最多同时有 5 个活跃子 Session。子 Session 不能再启动自己的子 Session。隔离的 Session 只能在自己的 Agent 上启动子 Session。 |
+| `sessions_send` | 从 Session 给它的直接子 Session 发消息，或从子 Session 给父 Session 发消息。 | 不等待回复。 |
+| `sessions_list` | 列出它能看到的 Session。 | 默认是当前 Session 和它启动的 Session。 |
+| `sessions_history` | 读取它能看到的某个 Session 的对话。 | 与 `sessions_list` 的范围相同。 |
+
+在同一个 Agent 上启动的子 Session 共享这个 Agent 的 workspace。隔离的 Session 启动的子 Session 共享它的 workspace 和 Memory，见 [Session 隔离](./per-user-agents.md#session-isolation)。
+
+### 按需加载的工具 {#tools-loaded-on-demand}
+
+为了让模型的 context 保持精简，ZooWork 可以把部分内置工具只以名称列在一个工具目录中，而不是每一轮都发送完整定义。模型第一次调用某个工具前，先用 `tool_describe` 加载它的定义。`read`、`write`、`edit`、`exec`、`web_search`、`deliver_files` 等常用工具始终完整加载。`glob`、`grep`、媒体工具和媒体生成工具、`agents_list`、`sessions_spawn` 等工具可能在目录中。希望 Agent 使用某个工具时，在 Session 消息或 persona 文档中写出工具名。
+
+默认情况下，ZooWork 在以下条件都满足时使用目录：Session 可能用到的每个模型（包括 failover 模型）都支持延迟加载工具；Agent 的 `tool_policy` 没有 `allow` 列表，没有 `rules` 或 `afterRules`，也没有匹配 `tool_describe` 的 `deny` 或 `permissions` 条目（例如 `*`）。否则 policy 允许的每个内置工具每一轮都会完整加载。MCP 工具按各自 Server 的 `exposure` 设置加载，见 [MCP Server](./mcp.md)。
 
 ## 用 `tool_policy` 收窄工具集
 
@@ -426,7 +458,7 @@ Agent 可以用内置工具生成图片、视频和语音，不需要自己写 c
 | 工具 | 作用 | 主要参数 |
 |---|---|---|
 | `image_generate` | 生成或编辑图片。在后台运行。 | `prompt`、`model`、作为编辑参考图的 `image` 或 `images`、`size`、`aspectRatio`、`resolution`、`quality`、`outputFormat`、`background`、`count`、`save`。 |
-| `video_generate` | 每次调用生成一个视频。在后台运行。 | `prompt`、`model`、`mode`（`text_to_video`、`image_to_video` 或 `reference_to_video`）、`references`（图片参考，role 为 `first_frame` 或 `reference`）、`durationSeconds`、`aspectRatio`、`resolution`、`generateAudio`、`seed`、`save`。 |
+| `video_generate` | 每次调用生成一个视频。在后台运行。 | `prompt`、`model`、`mode`（`text_to_video`、`image_to_video` 或 `reference_to_video`）、`references`（每项含 `source`、`kind` 为 `image` 或 `audio`、role 为 `first_frame` 或 `reference`）、`durationSeconds`、`aspectRatio`、`resolution`、`generateAudio`、`seed`、`filename`、`save`。 |
 | `tts` | 把文字转成语音。音频生成后返回。 | `text`、`voice`、`speed`，以及描述风格和语气的 `instructions`。 |
 | `tts_voices` | 列出 `tts` 可用的音色。 | 无。 |
 
@@ -435,12 +467,14 @@ Agent 可以用内置工具生成图片、视频和语音，不需要自己写 c
 需要指定模型时，在消息或 persona 文档中写明，Agent 会把它作为 `model` 传入。不支持的参数在生成开始前就会被拒绝。
 供应商的安全拒绝是最终结果，不要让 Agent 重试同一个请求。
 
+在 `video_generate` 中，role 为 `first_frame` 的图片是 `image_to_video` 视频的首帧，role 为 `reference` 的参考用于 `reference_to_video` 视频。音频参考是 WAV 或 MP3 文件，role 为 `reference`。只有 `action: "list"` 条目中声明了 `references.audio` 的 `reference_to_video` 模型接受音频参考，而且调用中还必须至少带一张图片参考。`filename` 指定生成文件的文件名。
+
 `image_generate` 和 `video_generate` 启动后台任务后立即返回。任务完成后结果回到对话中，Agent 通常会等到结果再给出最终回复。
 传入 `save`（`/workspace` 下的 `directory`，可选 `fileName` 和 `overwrite`）时，工具还会把结果写入 workspace；只在确实需要文件留在那里时设置。
 
 ### 下载生成的文件
 
-每个生成的文件都会产生一个 `attachment.created` 事件。从 payload 中读取 `toolName`、`toolCallId`、
+每个生成的文件，以及 Agent 用 `deliver_files` 交付的每个文件，都会产生一个 `attachment.created` 事件。从 payload 中读取 `toolName`、`toolCallId`、
 `fileName`、`mimeType` 和 `size`，其他 payload 字段视为内部字段。不要根据 Agent 的回复文字推断文件。
 
 用事件的 `id` 请求下载 URL，再下载文件，下载时不要带 API key。把 URL 当作 bearer credential。
@@ -500,8 +534,8 @@ attachment ID 是事件 `id` 加上 `:0`；每个 `attachment.created` 事件只
 在使用 `isolation: "session"` 创建的 Session 中，这个路由返回 `409 attachment_stream_required`；
 改为请求 `.../attachments/{id}/content`，它通过 API 直接返回文件内容，而不是返回 URL。
 
-`video_generate` 的结果同时会发布为该 Session 的 Artifact。下载视频时使用 `listArtifacts` 和
-`downloadArtifact`，见[文件与产物](./files.md)。
+在你的 Session 中生成的视频，同时会发布为该 Session 的 Artifact。下载视频时使用 `listArtifacts` 和
+`downloadArtifact`，见[文件与产物](./files.md)。用 `sessions_spawn` 启动的子 Session 中生成的视频不会发布为 Artifact。
 
 如果要用自己的图片或语音服务和自己的 key，放在由后端执行的 [custom tool](#应用执行的自定义工具) 中。
 key 留在后端，不要放进沙箱。

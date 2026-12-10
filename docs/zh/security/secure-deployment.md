@@ -2,7 +2,7 @@
 title: 保护你的部署
 description: 面向真实用户上线前，按优先级检查 API key、终端用户访问、数据隔离、工具、审批、webhook 和用量。
 source: /en/security/secure-deployment
-source_hash: 2fc22d9e9a35871a5c045d21aa9d132b32d4d9f3f6a0aefb7f0ecaac0cbf7e59
+source_hash: 8eafd906cb57b5bc2ce961c04f04cb16753ab16357170c2a7187cb28ff332ec5
 ---
 
 # 保护你的部署
@@ -115,7 +115,7 @@ Agent 调用应用执行的 custom tool 时，实际操作由你的后端执行�
 如果某个 MCP 工具每次调用都需要重新确认，再加上 `requireConfirmation: true`。
 
 后台任务应先确定哪些工具已获准无需进一步审查就能执行，仅对这个范围使用 `always_allow`。
-需要审查的操作仍保留审批，并在整个 run 期间运行处理程序，包括反复调用 `process` 和发布 `artifact_publish` 时。
+需要审查的操作仍保留审批，并在整个 run 期间运行处理程序，包括反复调用 `process` 和调用 `deliver_files` 时。
 自动批准所有请求相比 `always_allow` 没有增加审查，却让任务依赖每次应答及时到达。
 Sandbox 隔离不能阻止 `exec` 命令访问外部系统或产生费用。
 

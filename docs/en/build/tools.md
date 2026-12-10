@@ -1,5 +1,5 @@
 ---
-description: Configure built-in tools, generate images, video and speech, connect tools executed by your application, and observe their results.
+description: Configure built-in tools, hand work to other Sessions and Agents, generate images, video and speech, connect tools executed by your application, and observe their results.
 ---
 
 # Tools
@@ -10,21 +10,30 @@ and returns their results; [MCP servers](./mcp.md) provide tools the platform ca
 
 Examples reuse the client and Agent from [Quickstart](../get-started/quickstart.md). Python calls run inside an async function. For curl, complete the environment setup in [Authentication](../get-started/authentication.md).
 
-## Basic Agent tools
+## Built-in tools
 
-These common tools are on the default tool surface for an active Agent with an empty
-`tool_policy`. This page does not list every tool: the runtime and deployment decide the full
-surface, and [media generation tools](#media-generation-tools) and the tools described on other
-pages are available too. Visibility does not guarantee a call will succeed: the sandbox backend
-or web proxy must also be available, and file access and network requests remain subject to
-their respective limits.
+An Agent with an empty `tool_policy` has these built-in tools. This page does not list every
+tool: the runtime and deployment decide the full surface. A tool being available does not
+guarantee a call will succeed: the sandbox backend or web proxy must also be available, and file
+access and network requests remain subject to their respective limits.
+
+| What the Agent works with | Tools | Described in |
+|---|---|---|
+| Files and commands in the sandbox | `read`, `glob`, `grep`, `write`, `edit`, `apply_patch`, `exec`, `process` | [Files, commands, and the web](#files-commands-and-the-web) |
+| The web | `web_fetch`, `web_search`, `web_image_search` | [Files, commands, and the web](#files-commands-and-the-web) |
+| Earlier conversation, other Sessions, and other Agents | `session_search`, `agents_list`, `sessions_spawn`, `sessions_send`, `sessions_list`, `sessions_history` | [Hand work to other Sessions and Agents](#hand-work-to-other-sessions-and-agents) |
+| Memory | `memory_create`, `memory_search`, `memory_update`, `memory_delete` | [Memory](./memory.md) |
+| Files for your application | `deliver_files` | [Files and artifacts](./files.md) |
+| PDFs and images it reads | `pdf`, `image` | [Media tools](#media-tools) |
+| Images, video, and speech it generates | `image_generate`, `video_generate`, `tts`, `tts_voices` | [Media generation tools](#media-generation-tools) |
+
+### Files, commands, and the web
 
 | Tool | What the Agent can do | Boundary |
 |---|---|---|
 | `read` | Read a sandbox file. | Relative paths resolve under `/workspace`. |
 | `glob` | Find sandbox files by glob pattern. | Read-only. Hidden when `tool_policy.deny` matches `read`; an explicit `allow` list must name it. |
 | `grep` | Search sandbox text files by regular expression or fixed string. | Read-only. The same `read` rule as `glob` applies. |
-| `session_search` | Search the original text of earlier conversation, including parts compacted out of context. | Read-only. Searches the current Session and the Sessions it started. |
 | `write` | Create or replace a sandbox file. | Writes must stay within declared writable roots. |
 | `edit` | Change text in an existing sandbox file. | The same writable-root limit applies. |
 | `apply_patch` | Apply a patch to sandbox files. | The same writable-root limit applies. |
@@ -47,6 +56,41 @@ interface: do not read them from your commands or scripts, and do not use them t
 or other platform services. Model calls made that way are not recorded in the Agent's runs. To
 generate images, video, or speech, ask the Agent to use the
 [media generation tools](#media-generation-tools).
+
+### Hand work to other Sessions and Agents {#hand-work-to-other-sessions-and-agents}
+
+The Agent can split a task into child Sessions, on its own Agent or on another Agent, and search
+earlier conversation. Ask for this in the Session message or describe it in the persona
+documents; the Agent decides when to call these tools.
+
+| Tool | What the Agent can do | Boundary |
+|---|---|---|
+| `session_search` | Search the original text of earlier conversation, including parts compacted out of context. | Read-only. Searches the current Session and the Sessions it started. |
+| `agents_list` | List the Agents it can hand work to, with their IDs and descriptions. | Lists running Agents only. |
+| `sessions_spawn` | Start a child Session for a task, on its own Agent or on an Agent from `agents_list`. The child runs in the background and its result returns to this Session. | At most 5 active child Sessions per Session. A child Session cannot start its own children. An isolated Session can start child Sessions only on its own Agent. |
+| `sessions_send` | Send a message from a Session to its direct child, or from a child to its parent. | Does not wait for a reply. |
+| `sessions_list` | List the Sessions it can see. | By default, the current Session and the Sessions it started. |
+| `sessions_history` | Read the conversation of a Session it can see. | The same Sessions as `sessions_list`. |
+
+A child Session started on the same Agent shares that Agent's workspace. The child Sessions of an
+isolated Session share its workspace and Memory; see
+[Session isolation](./per-user-agents.md#session-isolation).
+
+### Tools loaded on demand {#tools-loaded-on-demand}
+
+To keep the model's context small, ZooWork can list some built-in tools by name in a tool
+directory instead of sending their full definitions on every turn. The model loads a tool's
+definition with `tool_describe` before its first call. Common tools such as `read`, `write`,
+`edit`, `exec`, `web_search`, and `deliver_files` are always loaded in full. Tools such as `glob`,
+`grep`, the media and media generation tools, `agents_list`, and `sessions_spawn` can be in the
+directory. Name the tool in the Session message or persona documents when the Agent should use
+it.
+
+By default, ZooWork uses the directory when every model the Session can use, including failover
+models, supports deferred tool loading, and the Agent's `tool_policy` has no `allow` list, no
+`rules` or `afterRules`, and no `deny` or `permissions` entry that matches `tool_describe`, such
+as `*`. Otherwise every built-in tool the policy admits is loaded on every turn. MCP tools follow
+their server's `exposure` setting; see [MCP servers](./mcp.md).
 
 ## Narrowing the tool set with `tool_policy`
 
@@ -501,7 +545,7 @@ the persona documents when the Agent should use these tools; the Agent decides w
 | Tool | What it does | Main arguments |
 |---|---|---|
 | `image_generate` | Generate or edit images. Runs in the background. | `prompt`, `model`, `image` or `images` as references for an edit, `size`, `aspectRatio`, `resolution`, `quality`, `outputFormat`, `background`, `count`, `save`. |
-| `video_generate` | Generate one video per call. Runs in the background. | `prompt`, `model`, `mode` (`text_to_video`, `image_to_video`, or `reference_to_video`), `references` (image references with role `first_frame` or `reference`), `durationSeconds`, `aspectRatio`, `resolution`, `generateAudio`, `seed`, `save`. |
+| `video_generate` | Generate one video per call. Runs in the background. | `prompt`, `model`, `mode` (`text_to_video`, `image_to_video`, or `reference_to_video`), `references` (each with `source`, `kind` `image` or `audio`, and role `first_frame` or `reference`), `durationSeconds`, `aspectRatio`, `resolution`, `generateAudio`, `seed`, `filename`, `save`. |
 | `tts` | Turn text into speech. Returns when the audio is ready. | `text`, `voice`, `speed`, `instructions` for style and tone. |
 | `tts_voices` | List the voices `tts` can use. | None. |
 
@@ -512,6 +556,12 @@ deployment default. To use a specific model, name it in the message or persona d
 the Agent passes it as `model`. Unsupported parameters are rejected before generation starts.
 A provider's safety rejection is final; do not ask the Agent to retry the same request.
 
+In `video_generate`, an image with role `first_frame` is the first frame of an `image_to_video`
+video, and references with role `reference` guide a `reference_to_video` video. An audio
+reference is a WAV or MP3 file with role `reference`. Only `reference_to_video` models whose
+`action: "list"` entry declares `references.audio` accept it, and the call must also include at
+least one image reference. `filename` names the generated file.
+
 `image_generate` and `video_generate` start a background task and return at once. The result
 comes back to the conversation when the task completes, and the Agent normally waits for it
 before its final reply. With `save` (`directory` under `/workspace`, optional `fileName` and
@@ -520,9 +570,9 @@ file there.
 
 ### Download generated files
 
-Each generated file produces an `attachment.created` event. Read `toolName`, `toolCallId`,
-`fileName`, `mimeType`, and `size` from its payload, and treat the other payload fields as
-internal. Do not infer files from the Agent's reply text.
+Each generated file, and each file the Agent delivers with `deliver_files`, produces an
+`attachment.created` event. Read `toolName`, `toolCallId`, `fileName`, `mimeType`, and `size`
+from its payload, and treat the other payload fields as internal. Do not infer files from the Agent's reply text.
 
 Request a download URL with the event's `id`, then download the file without your API key.
 Treat the URL as a bearer credential. The SDKs do not wrap this route, so call it over HTTP:
@@ -582,8 +632,9 @@ one file. The response is `{url}`. In a Session created with `isolation: "sessio
 returns `409 attachment_stream_required`; request `.../attachments/{id}/content` instead, which
 streams the file through the API rather than returning a URL.
 
-A `video_generate` result is also published as an Artifact of the Session. Download a video
-with `listArtifacts` and `downloadArtifact`; see [Files and artifacts](./files.md).
+A video generated in your Session is also published as an Artifact of that Session. Download it with `listArtifacts` and `downloadArtifact`; see
+[Files and artifacts](./files.md). A video generated in a child Session started with
+`sessions_spawn` is not published as an Artifact.
 
 Your own image or speech provider, with your own key, belongs in a
 [custom tool](#application-executed-custom-tools) that your backend executes. Keep that key in
