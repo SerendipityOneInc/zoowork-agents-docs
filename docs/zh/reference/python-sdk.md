@@ -2,7 +2,7 @@
 title: Python SDK 参考
 description: 查询公共 API 的 Python SDK client 方法、签名、导出类型、event 与 webhook helper，以及错误类。
 source: /en/reference/python-sdk
-source_hash: 83cfc57e19d9f63f87df29c41ec8365830388afbb9b63733d03a807b3ad996ec
+source_hash: e4c740134e8ae36d0e501508fa4dd9edfcf38348e4b2889cd8fc56a2d3d9e592
 ---
 
 # Python SDK 参考
@@ -1116,7 +1116,7 @@ async def download_artifact(agent_id: str, artifact_id: str) -> JsonObject
 async def delete_artifact(agent_id: str, artifact_id: str) -> JsonObject
 ```
 
-Artifact 由 Agent 自己的 `artifact_publish` 工具发布，这些方法管理它产出的内容。对一个 Agent 的第一次 Artifact 调用会多一次 `get_agent()` 来读取 ownership，之后缓存在 client 中。Agent 的 projection 中没有 ownership 时，会抛 `ZooworkError`，status 为 `500`，type 为 `ownership_unavailable`。这个错误是本地生成的，所以没有服务端响应能解释它。
+Artifact 由 Agent 自己的工具（例如 `deliver_files`）发布，这些方法管理它产出的内容。对一个 Agent 的第一次 Artifact 调用会多一次 `get_agent()` 来读取 ownership，之后缓存在 client 中。Agent 的 projection 中没有 ownership 时，会抛 `ZooworkError`，status 为 `500`，type 为 `ownership_unavailable`。这个错误是本地生成的，所以没有服务端响应能解释它。
 
 | 方法 | 说明 |
 |---|---|

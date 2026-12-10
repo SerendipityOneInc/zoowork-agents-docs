@@ -1344,7 +1344,7 @@ async def download_artifact(agent_id: str, artifact_id: str) -> JsonObject
 async def delete_artifact(agent_id: str, artifact_id: str) -> JsonObject
 ```
 
-Artifacts are published by the Agent's own `artifact_publish` tool; these methods manage what it
+Artifacts are published by the Agent's own tools, such as `deliver_files`; these methods manage what it
 produced. The first Artifact call for an Agent costs one extra `get_agent()` to read its
 ownership, cached in the client afterwards. An Agent whose projection carries no ownership fails
 with `ZooworkError` status `500` and type `ownership_unavailable`. That error is created locally,

@@ -205,7 +205,7 @@ On deployments with Project-key registry support, named Project keys create and 
 
 **Artifacts**
 
-Artifacts are published by the agent's own in-loop `artifact_publish` tool; these methods
+Artifacts are published by the agent's own in-loop tools, such as `deliver_files`; these methods
 manage what it produced. The first artifact call on an agent costs one extra `getAgent()`,
 cached per agent afterwards. An agent whose projection carries no ownership fails that
 derivation with a `ZooworkError` of `status: 500` and `type: 'ownership_unavailable'` -

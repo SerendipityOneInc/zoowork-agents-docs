@@ -2,7 +2,7 @@
 title: TypeScript SDK 参考
 description: 查询公共 API 的 TypeScript SDK 方法、thinking 类型、helper 和错误类。
 source: /en/reference/typescript-sdk
-source_hash: b338e762a4e0455a9ab1a215a5833392cc890d18bae4d7586a16ee9e03cdbddd
+source_hash: 3b506a4b52112fe7f301c98d71232c912c8e3239e721e5c144373da3a699ea48
 ---
 
 # TypeScript SDK 参考
@@ -206,7 +206,7 @@ auth: { apiKey: process.env.ZOOWORK_API_KEY! }
 
 **Artifacts**
 
-Artifact 由 agent 自己循环内的 `artifact_publish` 工具发布；这些方法管理它发布出来的东西。
+Artifact 由 agent 自己循环内的工具（例如 `deliver_files`）发布；这些方法管理它发布出来的东西。
 对一个 agent 的第一次 artifact 调用会多花一次 `getAgent()`，之后按 agent 缓存。如果这个 agent
 的投影里没有 ownership，这一步会抛出 `status: 500`、`type: 'ownership_unavailable'` 的
 `ZooworkError`——它是本地合成的，没有任何服务端响应能解释它。

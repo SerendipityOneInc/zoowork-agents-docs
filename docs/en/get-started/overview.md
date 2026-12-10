@@ -77,7 +77,8 @@ run in your backend or in a service you connect.
 | Web search and fetch | `web_fetch`, `web_search`, `web_image_search` | [Tools](../build/tools.md) |
 | PDFs and images | `pdf`, `image` | [Media tools](../build/tools.md#media-tools) |
 | Image, video, and speech generation | `image_generate`, `video_generate`, `tts`, `tts_voices` | [Media generation tools](../build/tools.md#media-generation-tools) |
-| Output files | `artifact_publish`; upload input files into `/workspace` | [Files and artifacts](../build/files.md) |
+| Output files | `deliver_files`; upload input files into `/workspace` | [Files and artifacts](../build/files.md) |
+| Other Sessions and Agents | `agents_list`, `sessions_spawn`, `sessions_send`, `sessions_list`, `sessions_history` | [Hand work to other Sessions and Agents](../build/tools.md#hand-work-to-other-sessions-and-agents) |
 | Durable facts | Memory tools, when enabled | [Agent memory](../build/memory.md) |
 | Structured data | `agent_db` | [Agent Database](../build/data-storage.md) |
 | Your business operations | Application-executed custom tools | [Custom tools](../build/tools.md#application-executed-custom-tools) |

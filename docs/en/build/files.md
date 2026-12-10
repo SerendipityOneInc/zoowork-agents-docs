@@ -5,8 +5,9 @@ description: Send files to an agent, ask it to create workspace files, then publ
 # Files and artifacts
 
 Upload input files into the Agent's `/workspace`, or provide task data as text in a Session
-message, and ask the Agent to work on them. To retrieve an output, ask the Agent to publish an
-Artifact, then download the published record through the API or SDK.
+message, and ask the Agent to work on them. To retrieve an output, ask the Agent to deliver the
+file with `deliver_files`. The tool publishes the file as an Artifact; download the published
+record through the API or SDK.
 
 A workspace file is the current file at a path. An Artifact is a separately published copy
 with an ID and a download URL. Changing the workspace file does not change an already
@@ -102,10 +103,10 @@ The upload travels through the sandbox command API in requests of about 72 KB ea
 file in one request, which works up to about 90 KB. Uploading requires the default
 `sandbox.scope: 'agent'`.
 
-## 1. Ask the Agent to create and publish a file
+## 1. Ask the Agent to create and deliver a file {#1-ask-the-agent-to-create-and-publish-a-file}
 
 Create a Session with the task data in its first message. The Agent uses its file tools
-to create the report and `artifact_publish` to publish it:
+to create the report and `deliver_files` to deliver it:
 
 ::: code-group
 
@@ -114,7 +115,7 @@ const session = await client.createSession(agentId, {
   "initial_events": [
     {
       "type": "user.message",
-      "content": "Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then publish it with artifact_publish and return the Artifact."
+      "content": "Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then deliver it with deliver_files."
     }
   ]
 })
@@ -127,7 +128,7 @@ session = await client.create_session(agent_id,
         "initial_events": [
             {
                 "type": "user.message",
-                "content": "Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then publish it with artifact_publish and return the Artifact."
+                "content": "Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then deliver it with deliver_files."
             }
         ]
     },
@@ -141,15 +142,24 @@ session=$(curl -sS --fail-with-body "$ZOOWORK_BASE_URL/agents/$AGENT_ID/sessions
   -H 'Content-Type: application/json' \
   -d '{"initial_events":[{
     "type":"user.message",
-    "content":"Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then publish it with artifact_publish and return the Artifact."
+    "content":"Create /workspace/report.md with a sales table for January: 100, February: 120, March: 80, and the total. Read it back to verify the total, then deliver it with deliver_files."
   }]}')
 SESSION_ID=$(jq -er '.session_id' <<<"$session")
 ```
 
 :::
 
+`deliver_files` takes `paths`, a list of existing non-empty regular files below `/workspace`,
+either absolute or relative to that workspace; directories and symlinks are rejected. It
+publishes each file as an Artifact, adds it to the turn as an attachment, and returns a receipt
+with one entry per file. An entry's `status` is `added`, `already_attached` when a file with the
+same content was already delivered in this Session, or `failed`. Delivery requires an active
+sandbox and a current agent run. Direct upload supports files up to 100 MiB; the fallback path
+supports up to 25 MiB. Files are not delivered automatically just because the agent created
+them.
+
 The prompt requests a tool call; it does not guarantee one. Read the event stream to confirm
-that the agent processed the file and published the result:
+that the agent processed the file and delivered the result:
 
 ::: code-group
 
@@ -181,19 +191,14 @@ curl -N -sS --fail-with-body \
 :::
 
 Wait for `run.finished`, check that `payload.status` is `succeeded`, then press Ctrl+C. The
-stream remains open for later turns. If publishing fails or requires approval, inspect the
+stream remains open for later turns. If delivery fails or requires approval, inspect the
 [session events](./events.md) before requesting a download.
 
 ## 2. Download the published Artifact {#4-download-the-published-artifact}
 
-`artifact_publish` publishes an existing non-empty regular file below `/workspace`; directories
-and symlinks are rejected. It accepts a `path`, either
-absolute or relative to that workspace. Publishing requires an active sandbox and a current
-agent run. Direct upload supports files up to 100 MiB;
-the fallback publishing path supports up to 25 MiB. Files are not automatically published just
-because the agent created them.
-
-List the Artifacts from this session and source path:
+Each delivered file also produces an `attachment.created` event that you can use to download it
+directly; see [Download generated files](./tools.md#download-generated-files). To use the
+published Artifact instead, list the Artifacts from this session and source path:
 
 ::: code-group
 

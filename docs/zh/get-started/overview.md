@@ -1,7 +1,7 @@
 ---
 description: 对比 Managed Agents 与自建 agent loop，了解核心资源、支持的工具、执行流程、预览状态和计费。
 source: /en/get-started/overview
-source_hash: 21b01192e7420e38f2f4c442bb1f67f9fc20e3c8ed6d435b52c3da5d80a357d1
+source_hash: 5113947da9d0de55480991b3499287f234e20ca3e40f8eb270e79869ec54234e
 ---
 
 # ZooWork Managed Agents 概览
@@ -74,7 +74,8 @@ Agent 通过工具完成工作。有的工具在托管 sandbox 或平台服务�
 | 网页搜索与抓取 | `web_fetch`、`web_search`、`web_image_search` | [工具](../build/tools.md) |
 | PDF 与图片 | `pdf`、`image` | [图像与 PDF 工具](../build/tools.md#图像与-pdf-工具) |
 | 图片、视频与语音生成 | `image_generate`、`video_generate`、`tts`、`tts_voices` | [媒体生成工具](../build/tools.md#media-generation-tools) |
-| 输出文件 | `artifact_publish`；把输入文件上传到 `/workspace` | [文件与产物](../build/files.md) |
+| 输出文件 | `deliver_files`；把输入文件上传到 `/workspace` | [文件与产物](../build/files.md) |
+| 其他 Session 和 Agent | `agents_list`、`sessions_spawn`、`sessions_send`、`sessions_list`、`sessions_history` | [把工作交给其他 Session 和 Agent](../build/tools.md#hand-work-to-other-sessions-and-agents) |
 | 长期事实 | Memory 工具（启用时） | [Agent Memory](../build/memory.md) |
 | 结构化数据 | `agent_db` | [Agent Database](../build/data-storage.md) |
 | 你的业务操作 | 应用执行的 custom tools | [自定义工具](../build/tools.md#应用执行的自定义工具) |
