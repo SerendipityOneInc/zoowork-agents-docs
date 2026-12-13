@@ -2,7 +2,7 @@
 title: Schedules
 description: 定时运行 Agent（包括使用 Vault 凭据）、覆盖 thinking 档位、检查执行记录并评价结果。
 source: /en/build/schedules
-source_hash: d7288bd34898bb48c1b06ee22afbbcb7943460b770dc9283be69e94783e182f9
+source_hash: e1d4dc967f02db2edba02ff2f4dcc8d39198fe2ae898cc16de5f5f6993e8cf41
 ---
 
 # Schedules
@@ -314,7 +314,7 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 创建和 PUT 时检查的形状规则：
 
 - `isolation` 必须是 `session`。`isolation: "shared"`、`isolation: "session"` 但没有非空的 `vault_ids`，或 `vault_binding_options.expires_at`，返回 `400 invalid_vault_request`。给了非空 `vault_ids` 但没有 `isolation` 返回 `400 isolation_required`，无法识别的 `isolation` 值返回 `400 invalid_request`。
-- 与创建 Session 不同，创建 Schedule 时只给 `vault_ids: []` 或 `null`、没有其他 Vault 字段，会被忽略，Schedule 按不带凭据的普通 Schedule 创建。声明授权时始终发送 `isolation: "session"`。
+- 只给 `vault_ids: []` 或 `null`、没有其他 Vault 字段，等同于省略它，与创建 Session 时相同：Schedule 按不带凭据的普通 Schedule 创建。声明授权时，始终同时发送 `isolation: "session"` 和非空的 `vault_ids`。
 - `sessionTarget` 必须是 `isolated` 或省略，`delivery.mode` 必须是 `none`。不接受 `command` payload 和 `wakeMode: "next-heartbeat"`。
 - Schedule 只能有一条时间规则：一个 cron 表达式、一个 `every` 间隔或一个 `at` 时间点，相邻两次触发至少间隔 5 分钟。
 - 在创建时声明授权。不带授权字段的 PUT 保留已存储的授权，带授权字段的 PUT 整体替换它。PUT 不能去掉授权，也不能给创建时没有授权的 Schedule 加上授权，否则返回 `400 invalid_vault_request`。这种情况下删除 Schedule。

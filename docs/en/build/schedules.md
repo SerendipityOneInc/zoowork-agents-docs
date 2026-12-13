@@ -400,9 +400,9 @@ Shape rules, checked on create and PUT:
   non-empty `vault_ids`, or `vault_binding_options.expires_at` returns
   `400 invalid_vault_request`. A non-empty `vault_ids` without `isolation` returns
   `400 isolation_required`, and an unknown `isolation` value `400 invalid_request`.
-- Unlike Session creation, `vault_ids: []` or `null` with no other Vault field is ignored on
-  create, and the Schedule is created without credentials. Always send
-  `isolation: "session"` with a grant.
+- `vault_ids: []` or `null` with no other Vault field is the same as omitting it, as on
+  Session creation: the Schedule is created without credentials. When you declare a grant,
+  always send `isolation: "session"` with a non-empty `vault_ids`.
 - `sessionTarget` must be `isolated` or omitted, and `delivery.mode` must be `none`. `command`
   payloads and `wakeMode: "next-heartbeat"` are refused.
 - The Schedule has exactly one time rule: one cron expression, one `every` interval, or one `at`
