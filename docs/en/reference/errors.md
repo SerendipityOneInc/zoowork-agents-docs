@@ -297,10 +297,10 @@ Creating, updating, or enabling a
 | `session_access_denied` | 403 | `sessionTarget` names a Session the Schedule cannot use: one that is deleted or archived, started by `sessions_spawn`, inside another Session's isolation tree, or not of this Agent. | Target a Session your application created with Vault fields, or put a grant on the Schedule. |
 | `vault_binding_revoked` / `vault_binding_expired` | 409 | The woken Session's binding is revoked or expired. | Create a new Session and a new Schedule for it. |
 | `vault_archived` | 409 | The grant names an archived Vault. | Use an active Vault. |
-| `invalid_vault_request` | 400 | A grant with `isolation: "shared"`, an empty `vault_ids`, or `vault_binding_options.expires_at`, or a PUT that removes the grant or adds one to a Schedule created without it. | Fix the request, or delete the Schedule and create a new one. |
-| `isolation_required` | 400 | `vault_ids` without `isolation`. | Send `isolation: "session"`. |
+| `invalid_vault_request` | 400 | `isolation` without a non-empty `vault_ids`, `isolation: "shared"`, or `vault_binding_options.expires_at` in a grant, or a PUT that removes the grant or adds one to a Schedule created without it. | Fix the request, or delete the Schedule and create a new one. |
+| `isolation_required` | 400 | A non-empty `vault_ids` without `isolation`. | Send `isolation: "session"`. |
 
-A grant is checked as Session creation is, so a Vault the Agent cannot see returns `404`, a
+When the Schedule is enabled, a grant is checked as Session creation is, so a Vault the Agent cannot see returns `404`, a
 missing or ambiguous credential returns `409`, and a `credential_bindings` selection that does
 not match returns `403 binding_denied`.
 

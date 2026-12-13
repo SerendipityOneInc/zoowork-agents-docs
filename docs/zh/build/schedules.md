@@ -2,7 +2,7 @@
 title: Schedules
 description: 定时运行 Agent（包括使用 Vault 凭据）、覆盖 thinking 档位、检查执行记录并评价结果。
 source: /en/build/schedules
-source_hash: e1d4dc967f02db2edba02ff2f4dcc8d39198fe2ae898cc16de5f5f6993e8cf41
+source_hash: 3ffc5a534e0156b77408e07fd25c06a770a3026f0b81ab359bcdad6dae1d5e6f
 ---
 
 # Schedules
@@ -249,7 +249,7 @@ GET 单个 Schedule 时，归属在 `originMetadata.usageAttribution` 中返回�
 
 策略中已有 `deny` 时，把 `cron` 加进去。更新会替换整个策略，所以其余部分也要一起发送。之后这个 Agent 在任何 Session 中都不能创建 Schedule。
 
-禁用 `cron` 不会暂停或删除 Agent 已经创建的 Schedule，它们会继续使用创建它们的 Session 的凭据触发。列出 Agent 的 Schedule，逐个 GET，删除其中 `origin: "agent"` 的。列表项不带 `origin`。
+禁用 `cron` 不会暂停或删除 Agent 已经创建的 Schedule，它们会继续使用创建它们的 Session 的凭据触发。列出 Agent 的 Schedule，跳过 `completed: true` 的项：它们是已执行完的一次性 Schedule，GET 会返回 `404`。逐个 GET 其余的，删除 `originMetadata.surface` 为 `"session_api"` 的；其中同时带 `originMetadata.vaultBindingId` 的，是在带 Vault 凭据的 Session 中创建的。Agent 在渠道对话中创建的 Schedule 也带 `origin: "agent"`，但没有 `surface`；除非你也想删掉，否则保留它们。列表项不带 `origin` 和 `originMetadata`。
 :::
 
 ### 唤醒带凭据的 Session {#wake-a-session-with-credentials}
@@ -314,13 +314,13 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 创建和 PUT 时检查的形状规则：
 
 - `isolation` 必须是 `session`。`isolation: "shared"`、`isolation: "session"` 但没有非空的 `vault_ids`，或 `vault_binding_options.expires_at`，返回 `400 invalid_vault_request`。给了非空 `vault_ids` 但没有 `isolation` 返回 `400 isolation_required`，无法识别的 `isolation` 值返回 `400 invalid_request`。
-- 只给 `vault_ids: []` 或 `null`、没有其他 Vault 字段，等同于省略它，与创建 Session 时相同：Schedule 按不带凭据的普通 Schedule 创建。声明授权时，始终同时发送 `isolation: "session"` 和非空的 `vault_ids`。
+- 创建时只给 `vault_ids: []` 或 `null`、没有其他 Vault 字段，会被忽略，Schedule 按不带凭据的普通 Schedule 创建。对已有授权的 Schedule，带这种值的 PUT 返回 `400 invalid_vault_request`，见下文。声明授权时，始终同时发送 `isolation: "session"` 和非空的 `vault_ids`。
 - `sessionTarget` 必须是 `isolated` 或省略，`delivery.mode` 必须是 `none`。不接受 `command` payload 和 `wakeMode: "next-heartbeat"`。
 - Schedule 只能有一条时间规则：一个 cron 表达式、一个 `every` 间隔或一个 `at` 时间点，相邻两次触发至少间隔 5 分钟。
 - 在创建时声明授权。不带授权字段的 PUT 保留已存储的授权，带授权字段的 PUT 整体替换它。PUT 不能去掉授权，也不能给创建时没有授权的 Schedule 加上授权，否则返回 `400 invalid_vault_request`。这种情况下删除 Schedule。
 - 只有你的应用能声明授权，Agent 的 `cron` 工具不能。
 
-创建和启用时按创建 Session 的规则检查授权：Agent 看不到的 Vault 返回 `404`，已归档的 Vault 返回 `409 vault_archived`，凭据缺失或不唯一返回 `409`，`credential_bindings` 中不匹配的选择返回 `403 binding_denied`。每次触发时会再检查一次。其他行为：
+创建已启用的 Schedule、启用 Schedule，以及对已启用的 Schedule 做 PUT 时，按创建 Session 的规则检查授权；以 `enabled: false` 创建的 Schedule 在启用时才检查。Agent 看不到的 Vault 返回 `404`，已归档的 Vault 返回 `409 vault_archived`，凭据缺失或不唯一返回 `409`，`credential_bindings` 中不匹配的选择返回 `403 binding_denied`。每次触发时会再检查一次。其他行为：
 
 - 每次触发新建的 Session，其 binding 在触发后 24 小时到期，不能延长。
 - 撤销其中某个 Session 的 binding 只影响那个 Session，下一次触发照常新建 Session。要停止 Schedule，暂停或删除它，或者归档它使用的 Vault。
@@ -347,9 +347,10 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 
 - 投递固定为 `none`。要求 `announce` 会返回模型可见的错误。
 - Agent 只能看到和修改在同一 Session 中创建的 Schedule。你的应用通过 Schedule 路由管理该 Agent 的全部 Schedule，包括这些。
+- 在不带 Vault 凭据、也不是隔离模式的 Session 中，目标可以是当前 Session、`isolated`，或同一 Agent 中另一个同样通过 API 创建的这类 Session，包括属于你另一个用户的 Session。Agent 服务多个终端用户时，请用 `isolation: "session"` 创建他们的 Session，或禁用 `cron`。
 - 在带 Vault 凭据或 `isolation: "session"` 的 Session 中，目标只能是当前 Session 或 `isolated`；指向其他 Session 返回 `403 session_access_denied`。`isolated` Schedule 每次触发新建一个 Session。带凭据时，它的 binding 从当前 Session 的根 binding 派生，凭据和到期时间都与当前 Session 相同。隔离模式下，它加入当前 Session 的隔离树。这样的 Schedule 只能有一条时间规则，相邻两次触发至少间隔 5 分钟，它创建的 Session 不能使用 `sessions_spawn`。
 - `cron` 不接受任何凭据参数。Schedule 只使用当前 Session 已有的凭据。
-- 在带凭据或隔离模式的 Session 中创建的 Schedule，在该 Session 的 binding 被撤销或过期时暂停，在该 Session 被删除时也暂停。在其他 Session 中创建的 Schedule，Session 删除后仍继续运行；需要通过 Schedule 路由删除。
+- 在带凭据或隔离模式的 Session 中创建的 Schedule，在该 Session 的 binding 被撤销或过期时暂停，在该 Session 被删除时也暂停。在其他 Session 中创建的 Schedule，Session 删除后仍继续触发，指向已删除 Session 的触发会失败；需要通过 Schedule 路由删除。
 
 ### 被平台暂停 {#paused-by-the-platform}
 

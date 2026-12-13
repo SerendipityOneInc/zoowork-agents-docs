@@ -312,8 +312,10 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 | `external_user_ref` | Optional label of up to 256 characters, returned on the binding for your own reconciliation. It cannot change and grants nothing. |
 | `vault_binding_options` | Optional. `expires_at` sets a deadline for the binding (a future time, or `null` for none). `allow_delegate` and `allow_unattended` must be `false`. |
 
-Omit every Vault field you do not use. A field that is present, even as `null` or `[]`, makes
-the request a Vault request. With Vault fields, `runtime_mode` can only be omitted or `active`,
+Omit every Vault field you do not use. A field that is present, even as `null` or `[]`, sends
+the request through the Vault path: it needs a Platform API key, or it returns
+`400 vault.session_fields_unavailable`. With `vault_ids` empty or `null` and the other Vault
+fields at their defaults, the Session is created without credentials. With Vault fields, `runtime_mode` can only be omitted or `active`,
 and `config_version`, `skill_config_version`, and `idle_compaction` are refused with
 `400 invalid_request`.
 
@@ -421,9 +423,10 @@ constraints, webhooks, and the pause rules are in
 ::: warning An Agent that serves several users has `cron` by default
 In a Session with one user's credentials, the Agent can use `cron` to create unattended
 Schedules that keep using those credentials. If that is not intended, add `cron` to `deny` in
-the Agent's `resource.tool_policy`, and delete the Schedules the Agent already created: a GET
-of one Schedule shows them with `origin: "agent"`. Denying `cron` does not stop existing ones.
-See [Schedules with Vault credentials](./schedules.md#vault-credentials).
+the Agent's `resource.tool_policy`. Denying `cron` does not stop Schedules the Agent already
+created: delete those whose `originMetadata.surface` is `"session_api"` on a GET of the
+Schedule. See [Schedules with Vault credentials](./schedules.md#vault-credentials) for the
+steps.
 :::
 
 ## Owner credentials are not isolated {#owner-credentials}

@@ -2,7 +2,7 @@
 title: Vault（Beta）
 description: "Beta：把 MCP Server 的凭据存入 Vault（每个用户自己的，或所有 Session 共用的一份），绑定到 Sessions、派生的 Session 和 Schedule，并在用户离开时撤销。"
 source: /en/build/vault
-source_hash: c16aae133bc3a3371137af04a80a183dfce3066f7e8536e479a70ffdf9f8e540
+source_hash: 8e26a5af1fe56029b33828b25fc3b4822ddaf07afa64d1c2c322821f514bd8cf
 ---
 
 # Vault（Beta）
@@ -302,7 +302,7 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 | `external_user_ref` | 可选，最长 256 个字符的标签，会在 binding 上返回，供你自己对账。它不能更改，也不授予任何权限。 |
 | `vault_binding_options` | 可选。`expires_at` 为 binding 设置截止时间（未来的时间，或用 `null` 表示不设截止）。`allow_delegate` 和 `allow_unattended` 必须为 `false`。 |
 
-不用的 Vault 字段请全部省略。只要字段存在，即使是 `null` 或 `[]`，该请求也会被视为 Vault 请求。
+不用的 Vault 字段请全部省略。只要字段存在，即使是 `null` 或 `[]`，请求也会走 Vault 路径：需要 Platform API key，否则返回 `400 vault.session_fields_unavailable`。`vault_ids` 为空或 `null`、其他 Vault 字段为默认值时，Session 按不带凭据创建。
 带 Vault 字段时，`runtime_mode` 只能省略或为 `active`，
 `config_version`、`skill_config_version` 和 `idle_compaction` 会被以 `400 invalid_request` 拒绝。
 
@@ -395,8 +395,8 @@ binding 的 `profile` 在创建 Session 时确定：
 
 ::: warning 服务多个用户的 Agent 默认带有 `cron`
 在带某个用户凭据的 Session 中，Agent 可以用 `cron` 创建无人值守、继续使用这些凭据的 Schedule。
-不希望这样时，在 Agent 的 `resource.tool_policy` 中把 `cron` 加入 `deny`，并删除 Agent 已经创建的 Schedule：GET 单个 Schedule 时它们带 `origin: "agent"`。
-禁用 `cron` 不会停止已有的 Schedule。见[带 Vault 凭据的 Schedule](./schedules.md#vault-credentials)。
+不希望这样时，在 Agent 的 `resource.tool_policy` 中把 `cron` 加入 `deny`。禁用 `cron` 不会停止 Agent 已经创建的 Schedule：
+GET 单个 Schedule，删除 `originMetadata.surface` 为 `"session_api"` 的。具体步骤见[带 Vault 凭据的 Schedule](./schedules.md#vault-credentials)。
 :::
 
 ## Owner 的凭据不被隔离 {#owner-credentials}

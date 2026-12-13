@@ -2,7 +2,7 @@
 title: 错误处理
 description: 处理 ZooworkError、选择安全的重试方式，并正确使用幂等键。
 source: /en/reference/errors
-source_hash: 31c9955c27d6b4284c7c1b24c2ee4b43cfbf6c717d571180e2d8f970c14e316b
+source_hash: 01f0c418c31d5008fe0c96b8062dc248e05d75425235504ba7ca12bb258f9329
 ---
 
 # 错误与重试
@@ -248,10 +248,10 @@ Vault 路由返回 `{ "code": "vault.…", "detail": … }`；`type` 保存同�
 | `session_access_denied` | 403 | `sessionTarget` 指向 Schedule 不能使用的 Session：已删除或已归档、由 `sessions_spawn` 启动、位于其他 Session 的隔离树中，或不属于这个 Agent。 | 指向你的应用用 Vault 字段创建的 Session，或在 Schedule 上声明授权。 |
 | `vault_binding_revoked` / `vault_binding_expired` | 409 | 被唤醒 Session 的 binding 已撤销或已过期。 | 创建新的 Session，并为它创建新的 Schedule。 |
 | `vault_archived` | 409 | 授权中的 Vault 已归档。 | 使用活跃的 Vault。 |
-| `invalid_vault_request` | 400 | 授权使用了 `isolation: "shared"`、空的 `vault_ids` 或 `vault_binding_options.expires_at`；或 PUT 去掉授权，或给创建时没有授权的 Schedule 加上授权。 | 修正请求，或删除 Schedule 后重新创建。 |
-| `isolation_required` | 400 | 给了 `vault_ids` 但没有 `isolation`。 | 发送 `isolation: "session"`。 |
+| `invalid_vault_request` | 400 | 授权中给了 `isolation` 但没有非空的 `vault_ids`、用了 `isolation: "shared"` 或 `vault_binding_options.expires_at`；或 PUT 去掉授权，或给创建时没有授权的 Schedule 加上授权。 | 修正请求，或删除 Schedule 后重新创建。 |
+| `isolation_required` | 400 | 给了非空的 `vault_ids` 但没有 `isolation`。 | 发送 `isolation: "session"`。 |
 
-授权按创建 Session 的规则检查，所以 Agent 看不到的 Vault 返回 `404`，凭据缺失或不唯一返回 `409`，`credential_bindings` 中不匹配的选择返回 `403 binding_denied`。
+Schedule 启用时，授权按创建 Session 的规则检查，所以 Agent 看不到的 Vault 返回 `404`，凭据缺失或不唯一返回 `409`，`credential_bindings` 中不匹配的选择返回 `403 binding_denied`。
 
 run 内部失败的 MCP 调用不是 HTTP 错误。它在事件流中以 `agent.error` 出现，带 `kind: "mcp_authentication_failed"` 或 `"mcp_connection_failed"`、Server 名称和 `reason`；检查 credential 的 `health` 和 binding。
 
