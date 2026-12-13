@@ -104,6 +104,22 @@ Use `sessionTarget: "session:<session_id>"` to target an existing session of thi
 target must change. A target Session with Vault credentials has extra rules; see
 [Schedules with Vault credentials](#vault-credentials).
 
+### When the target Session is archived or deleted {#target-session-archived-or-deleted}
+
+A Schedule that targets one Session, with `session:<session_id>` or, for a Schedule the Agent
+created with `cron`, `current`, stops when that Session is archived or deleted. Its next firing
+delivers nothing: the run is recorded as `skipped`, `schedule.skipped` has `reason`
+`target_session_archived` or `target_session_deleted`, and the Schedule is paused with the same
+`pauseReason`. A Schedule with `deleteAfterRun: true` is deleted instead when the target is
+deleted, and paused when the target is only archived. `isolated` Schedules are not affected.
+
+- The Schedule stops at its next firing, not when the Session is archived or deleted.
+- Creating an enabled Schedule for an archived or deleted Session, or enabling a disabled one,
+  returns `403 session_access_denied`. The API has no operation that unarchives or restores a
+  Session, so such a Schedule cannot run again; delete it.
+- An edit of a Schedule that is still enabled, such as a new name or cadence, is accepted, and
+  its next firing pauses it.
+
 The `isolated` target is not Session isolation. The Session it creates separates
 conversation history only and uses the Agent's workspace and memory. See
 [An agent per user](./per-user-agents.md) for file and memory isolation.
@@ -208,8 +224,9 @@ curl -X PUT "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules/$SCHEDULE_ID" \
 
 Use the same update with `enabled:false` to pause future executions, including manual triggers. Pausing does not
 cancel work already dispatched; use a [session interrupt](./events.md#user-interrupt) when
-you also need to stop its current run. The platform can also pause a Schedule whose Vault
-credentials are no longer usable; see [Paused by the platform](#paused-by-the-platform).
+you also need to stop its current run. The platform can also pause a Schedule that can no
+longer run, for example when its Vault credentials are no longer usable or its target Session
+was archived; see [Paused by the platform](#paused-by-the-platform).
 
 Delete the schedule when it is no longer needed:
 
@@ -347,8 +364,11 @@ is busy, the firing waits behind the current turn.
   request returns `409 vault_binding_revoked` or `409 vault_binding_expired`.
 - Only your application can create this Schedule. The Agent's `cron` tool cannot target another
   Session with credentials.
-- If the target is deleted or archived later, the Schedule stays and later firings are recorded
-  as failed runs.
+- If the target is archived or deleted later, its next firing is skipped and the Schedule
+  paused, as described in
+  [When the target Session is archived or deleted](#target-session-archived-or-deleted). When
+  the binding is also revoked or expired, `pauseReason` is `target_session_deleted` for a
+  deleted Session and the binding's reason for an archived one.
 
 ### Grant credentials to a Schedule {#grant-credentials-to-a-schedule}
 
@@ -458,31 +478,41 @@ its own work. This needs no change to the Agent: every Agent that keeps `cron` h
 - Delivery is always `none`. A request for `announce` returns an error the model sees.
 - The Agent sees and changes only the Schedules created in the same Session. Your application
   manages every Schedule of the Agent, including these, through the Schedule routes.
-- In a Session without Vault credentials or isolation, the target can be the current Session,
-  `isolated`, or another such Session of the same Agent created through the API. That includes
-  a Session that belongs to another of your users. If the Agent serves several end users,
-  create their Sessions with `isolation: "session"`, or deny `cron`.
-- In a Session with Vault credentials or `isolation: "session"`, the target can only be the
-  current Session or `isolated`; another Session returns `403 session_access_denied`. An
-  `isolated` Schedule creates a new Session per firing. With credentials, its binding derives
-  from the current Session's root binding, with the same credentials and expiry. With
-  isolation, it joins the current Session's isolation tree. Such a Schedule needs exactly one
-  time rule, at least 5 minutes apart, and the Sessions it creates cannot use `sessions_spawn`.
+- The target is the current Session (`current`, or `session:<session_id>` naming it) or
+  `isolated`, whether or not the Session has Vault credentials or isolation. Another Session
+  returns `403 session_access_denied`, also for a Schedule created disabled. To schedule work in
+  another Session, send that Session a message and let the Agent create the Schedule there.
+- A Schedule that already targets another Session is not delivered: each firing is recorded as
+  a failed run with `schedule.dispatch_failed`, and the Schedule is not paused. Pause or delete
+  it; enabling it again returns `403 session_access_denied`.
+- In a Session with Vault credentials or `isolation: "session"`, an `isolated` Schedule creates
+  a new Session per firing. With credentials, its binding derives from the current Session's
+  root binding, with the same credentials and expiry. With isolation, it joins the current
+  Session's isolation tree. Such a Schedule needs exactly one time rule, at least 5 minutes
+  apart, and the Sessions it creates cannot use `sessions_spawn`.
 - `cron` takes no credential parameters. A Schedule uses only the credentials the current
   Session already has.
-- A Schedule created in a Session with credentials or isolation pauses when that Session's
-  binding is revoked or expires, and when the Session is deleted. A Schedule created in any
-  other Session keeps firing after the Session is deleted, and firings that target the deleted
-  Session fail; delete it through the Schedule routes.
+- A Schedule created in a Session with credentials pauses when that Session's binding is
+  revoked or expires.
+- When the current Session is archived, a Schedule that targets it pauses at its next firing
+  with `target_session_archived`; see
+  [When the target Session is archived or deleted](#target-session-archived-or-deleted).
+- When the Session is deleted, every Schedule created in it stops, whatever its target and
+  whether or not the Session has credentials or isolation. Its next firing delivers nothing, and
+  the Schedule is paused with `pauseReason: "origin_session_deleted"`; a Schedule with
+  `deleteAfterRun: true` is deleted instead. It stops at that firing, not when the Session is
+  deleted. Enabling it again returns `409 origin_session_deleted`; renaming, pausing, and
+  deleting it still work.
 
 ### Paused by the platform {#paused-by-the-platform}
 
-When a firing finds its credentials unusable, it starts no turn and creates no Session, the
-run is recorded as `skipped`, and the Schedule is paused. The firing sends `schedule.skipped`,
-whose `data.reason` is the `pauseReason` value from the table below. A Schedule with
-`deleteAfterRun: true` is deleted instead of paused, and no `schedule.paused` or
-`schedule.deleted` follows: `schedule.skipped` is the only event. The list of the Agent's
-Schedules then shows it with `completed: true` and `lastRunStatus: "skipped"`, and a GET of it
+When a firing finds that the Schedule can no longer run, because its credentials are unusable,
+the Session that created it is deleted, or its target Session is archived or deleted, it starts
+no turn and creates no Session, the run is recorded as `skipped`, and the Schedule is paused.
+The firing sends `schedule.skipped`, whose `data.reason` is the `pauseReason` value from the
+table below. A Schedule with `deleteAfterRun: true` is deleted instead of paused, unless its
+target Session is only archived. When it is deleted, no `schedule.paused` or `schedule.deleted`
+follows: `schedule.skipped` is the only event. The list of the Agent's Schedules then shows it with `completed: true` and `lastRunStatus: "skipped"`, and a GET of it
 returns `404`. Read responses of a paused Schedule have
 `enabled: false` and `pauseReason`. The `schedule.paused` webhook carries the same value as
 `data.pause_reason`.
@@ -492,6 +522,7 @@ returns `404`. Read responses of a paused Schedule have
 | `vault_binding_revoked`, `vault_binding_expired` | The binding of the woken Session, or of the Session where the Agent created the Schedule with `cron`, was revoked or expired. |
 | `vault_grant_vault_not_found`, `vault_grant_vault_archived`, `vault_grant_credential_missing`, `vault_grant_credential_ambiguous`, `vault_grant_binding_denied`, and other `vault_grant_*` values | The Schedule's grant can no longer create a Session, for example because the Vault was deleted or archived. |
 | `origin_session_deleted` | The Session where the Agent created the Schedule with `cron` was deleted. |
+| `target_session_archived`, `target_session_deleted` | The Session the Schedule targets was archived or deleted. See [When the target Session is archived or deleted](#target-session-archived-or-deleted). |
 
 Treat an unknown `pauseReason` as paused by the platform. Before you enable such a Schedule
 again:
@@ -499,9 +530,15 @@ again:
 - `vault_binding_revoked` / `vault_binding_expired`: revocation and expiry cannot be undone, and
   enabling returns `409` with the same code. Delete the Schedule and create a new one for a new
   Session.
-- `origin_session_deleted`: enabling is accepted, but the next firing pauses the Schedule again.
-  Delete it.
+- `origin_session_deleted`: enabling returns `409 origin_session_deleted`. Delete the Schedule.
+- `target_session_archived` / `target_session_deleted`: enabling returns
+  `403 session_access_denied`, and the API cannot unarchive or restore the Session. Delete the
+  Schedule.
 - `vault_grant_*`: fix the Vault or credential, then enable it; enabling checks the grant again.
+
+If the single `at` time of a paused Schedule has passed, enabling it does not run it, and the
+missed firing does not run later. Send a new future `at` time together with `enabled: true` in
+the same update, or delete the Schedule and create a new one.
 
 Transient failures, such as a timeout, fail only that firing and do not pause the Schedule.
 While the Agent is stopped or deleted, firings are skipped with `reason: "runtime_stopped"` as

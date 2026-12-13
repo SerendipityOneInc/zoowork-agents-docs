@@ -33,7 +33,9 @@ order; they do not replace the durable session event log.
 `schedule.*` events carry the public `schedule_id` in `data`. `schedule.dispatched` also has
 `dispatch_mode` and, when known, the `session_id` of the Session that runs the firing.
 `schedule.paused` has `pause_reason` when the platform paused the Schedule, for example after
-a Vault binding was revoked; read responses spell the same field `pauseReason`. See
+a Vault binding was revoked or after the target Session was archived
+(`target_session_archived`) or deleted (`target_session_deleted`); read responses spell the
+same field `pauseReason`. See
 [Paused by the platform](./schedules.md#paused-by-the-platform).
 
 `webhook.test` is diagnostic: the test operation produces it for one receiver. It cannot be
