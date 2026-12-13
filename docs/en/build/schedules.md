@@ -301,9 +301,13 @@ Available in production since 2026-12-13. A Schedule can run work with a user's
 
 None of these has a conversation to announce to, so `delivery.mode` must be `none`. Learn
 about firings from [webhooks](./webhooks.md): `schedule.dispatched` carries the `session_id` of
-the Session that runs the firing, and `run.*` events follow its run. Entries of the
-[runs list](#inspect-and-trigger-once) carry `session_id` when the firing reached a Session; a
-skipped firing has none. Read the Session through the Sessions API.
+the Session that runs the firing, and `run.*` events follow its run. A skipped firing sends
+`schedule.skipped` instead, without a `session_id`. In the [runs list](#inspect-and-trigger-once),
+every entry of a Schedule that targets one Session (`session:<id>`, or the current Session with
+`cron`) carries that Session's `session_id`, skipped firings included. An entry of an
+`isolated` Schedule, including one with a grant, carries the `session_id` of the Session that
+its firing created, and has none when that Session does not exist: the firing was skipped
+before creating it, or the Session was deleted. Read the Session through the Sessions API.
 
 ::: warning Decide whether an Agent that serves several users keeps `cron`
 `cron` is provided by default, and only the Agent's `tool_policy` decides whether the Agent can
@@ -474,9 +478,12 @@ its own work. This needs no change to the Agent: every Agent that keeps `cron` h
 ### Paused by the platform {#paused-by-the-platform}
 
 When a firing finds its credentials unusable, it starts no turn and creates no Session, the
-run is recorded as `skipped`, and the Schedule is paused. A Schedule created with
-`deleteAfterRun: true` is deleted instead, and you receive `schedule.deleted` rather than
-`schedule.paused`. Read responses of a paused Schedule have
+run is recorded as `skipped`, and the Schedule is paused. The firing sends `schedule.skipped`,
+whose `data.reason` is the `pauseReason` value from the table below. A Schedule created with
+`deleteAfterRun: true` is deleted instead of paused, and no `schedule.paused` or
+`schedule.deleted` follows: `schedule.skipped` is the only event. The list of the Agent's
+Schedules then shows it with `completed: true` and `lastRunStatus: "skipped"`, and a GET of it
+returns `404`. Read responses of a paused Schedule have
 `enabled: false` and `pauseReason`. The `schedule.paused` webhook carries the same value as
 `data.pause_reason`.
 
