@@ -2,7 +2,7 @@
 title: Schedules
 description: 定时运行 Agent（包括使用 Vault 凭据）、覆盖 thinking 档位、检查执行记录并评价结果。
 source: /en/build/schedules
-source_hash: 9597001f8138e71a587747f29185c86456583fc6025c24529ef1d337e25291c9
+source_hash: 7104bf006afac710e1a14c952efbbc5ccd11aa74a67988c3dcd4d5a94ca2d280
 ---
 
 # Schedules
@@ -249,7 +249,7 @@ GET 单个 Schedule 时，归属在 `originMetadata.usageAttribution` 中返回�
 
 策略中已有 `deny` 时，把 `cron` 加进去。更新会替换整个策略，所以其余部分也要一起发送。之后这个 Agent 在任何 Session 中都不能创建 Schedule。
 
-禁用 `cron` 不会暂停或删除 Agent 已经创建的 Schedule，它们会继续使用创建它们的 Session 的凭据触发。列出 Agent 的 Schedule，跳过 `completed: true` 的项：它们是已执行完的一次性 Schedule，GET 会返回 `404`。逐个 GET 其余的，删除 `originMetadata.surface` 为 `"session_api"` 的；其中同时带 `originMetadata.vaultBindingId` 的，是在带 Vault 凭据的 Session 中创建的。Agent 在渠道对话中创建的 Schedule 也带 `origin: "agent"`，但没有 `surface`；除非你也想删掉，否则保留它们。列表项不带 `origin` 和 `originMetadata`。
+禁用 `cron` 不会暂停或删除 Agent 已经创建的 Schedule，它们会继续使用创建它们的 Session 的凭据触发。列出 Agent 的 Schedule，跳过 `completed: true` 的项：它们是以 `deleteAfterRun: true` 创建、已经触发并被删除的 Schedule，GET 会返回 `404`。逐个 GET 其余的，删除 `originMetadata.surface` 为 `"session_api"` 的；其中同时带 `originMetadata.vaultBindingId` 的，是在带 Vault 凭据的 Session 中创建的。Agent 在渠道对话中创建的 Schedule 也带 `origin: "agent"`，但没有 `surface`；除非你也想删掉，否则保留它们。列表项不带 `origin` 和 `originMetadata`。
 :::
 
 ### 唤醒带凭据的 Session {#wake-a-session-with-credentials}

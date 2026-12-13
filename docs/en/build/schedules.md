@@ -324,8 +324,8 @@ If the policy already has `deny`, add `cron` to it. An update replaces the whole
 send the rest of it too. The Agent then cannot create Schedules in any Session.
 
 Denying `cron` does not pause or delete Schedules the Agent already created; they keep firing
-with the credentials of the Session that created them. List the Agent's Schedules and skip items with `completed: true`: they are finished one-shot
-Schedules, and a GET of them returns `404`. GET each of the others and delete those whose
+with the credentials of the Session that created them. List the Agent's Schedules and skip items with `completed: true`: they are Schedules created
+with `deleteAfterRun: true` that have fired and been deleted, and a GET of them returns `404`. GET each of the others and delete those whose
 `originMetadata.surface` is `"session_api"`; those that also have `originMetadata.vaultBindingId`
 were created in a Session with Vault credentials. Schedules the Agent created in a channel
 conversation also have `origin: "agent"` but no `surface`; keep them unless you want them gone.
