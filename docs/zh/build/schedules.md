@@ -2,7 +2,7 @@
 title: Schedules
 description: 定时运行 Agent（包括使用 Vault 凭据）、覆盖 thinking 档位、检查执行记录并评价结果。
 source: /en/build/schedules
-source_hash: 026f68d4dee7b383a5960e1857afee4203205054d5df9c1047d1529a221fbeb3
+source_hash: 7db0d98b389f28ef6fd03a5b79d476a2abab827bdf20e64a9262c33de473a45f
 ---
 
 # Schedules
@@ -85,8 +85,8 @@ curl "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules" \
 指向某一个 Session 的 Schedule，即使用 `session:<session_id>`，或 Agent 用 `cron` 创建、使用 `current` 的 Schedule，在那个 Session 被归档或删除后会停下。下一次触发不投递任何内容：这次 run 记为 `skipped`，`schedule.skipped` 的 `reason` 为 `target_session_archived` 或 `target_session_deleted`，Schedule 被暂停，`pauseReason` 取同一个值。`deleteAfterRun` 为 `true` 的 Schedule，目标被删除时直接删除，目标只是被归档时暂停。`isolated` Schedule 不受影响。
 
 - Schedule 在下一次触发时才停下，不是在 Session 被归档或删除的那一刻。
-- 为已归档或已删除的 Session 创建启用的 Schedule，或启用一个已停用的 Schedule，返回 `403 session_access_denied`；Agent 用 `cron` 创建、而创建它的 Session 之后已被删除的 Schedule，启用改为返回 `409 origin_session_deleted`。API 没有取消归档或恢复 Session 的操作，所以这样的 Schedule 不能再运行，请删除它。
-- 其他更新，例如修改名称、时间规则或 `enabled: false`，在暂停前后都会被接受；仍处于启用状态的 Schedule 在下一次触发时暂停。Agent 在带 Vault 凭据或隔离模式的 Session 中用 `cron` 创建的 Schedule 也是这样。例外是你的应用为[唤醒带凭据的 Session](#wake-a-session-with-credentials) 创建的 Schedule：那个 Session 被归档或删除后，每次更新都返回 `403 session_access_denied`，只能删除这个 Schedule。
+- 为已归档或已删除的 Session 创建启用的 Schedule，或启用一个已停用的 Schedule，返回 `403 session_access_denied`；Agent 在 API Session 中用 `cron` 创建、而那个 Session 之后已被删除的 Schedule，启用改为返回 `409 origin_session_deleted`。API 没有取消归档或恢复 Session 的操作，所以这样的 Schedule 不能再运行，请删除它。
+- 其他更新，例如修改名称、时间规则或 `enabled: false`，在暂停前后都会被接受；仍处于启用状态的 Schedule 在下一次触发时暂停。Agent 在带 Vault 凭据或隔离模式的 Session 中用 `cron` 创建的 Schedule 也是这样，只有一点不同：它仍处于启用状态、而那个 Session 的 binding 已撤销或过期时，保持启用的更新返回 `409 vault_binding_revoked` 或 `409 vault_binding_expired`，请先发送 `enabled: false`。例外是你的应用为[唤醒带凭据的 Session](#wake-a-session-with-credentials) 创建的 Schedule：那个 Session 被归档或删除后，每次更新都返回 `403 session_access_denied`，只能删除这个 Schedule。
 
 `isolated` target 不是 Session 隔离。它创建的 Session 只分开保存对话历史，仍使用 Agent 的 workspace 和 Memory。文件和记忆隔离见[每用户一个 Agent](./per-user-agents.md)。
 
@@ -378,7 +378,7 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 
 - `vault_binding_revoked` / `vault_binding_expired`：撤销和过期都不能恢复，启用会返回同一错误码的 `409`。删除这个 Schedule，为新的 Session 创建新的 Schedule。
 - `origin_session_deleted`：启用返回 `409 origin_session_deleted`。请删除这个 Schedule。
-- `target_session_archived` / `target_session_deleted`：启用返回 `403 session_access_denied`；Agent 用 `cron` 创建、而创建它的 Session 之后已被删除的，返回 `409 origin_session_deleted`。API 不能取消归档或恢复这个 Session。请删除这个 Schedule。
+- `target_session_archived` / `target_session_deleted`：启用返回 `403 session_access_denied`；Agent 在 API Session 中用 `cron` 创建、而那个 Session 之后已被删除的，返回 `409 origin_session_deleted`。API 不能取消归档或恢复这个 Session。请删除这个 Schedule。
 - `vault_grant_*`：修好 Vault 或 credential 后再启用；启用时会重新检查授权。
 
 被暂停的 Schedule 如果只有一个 `at` 时间且已经过去，启用后它不会运行，错过的那次也不会补跑。在同一次更新中同时发送新的、未来的 `at` 时间和 `enabled: true`，或者删除后重新创建。

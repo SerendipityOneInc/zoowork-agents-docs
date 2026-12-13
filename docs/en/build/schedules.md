@@ -115,14 +115,16 @@ deleted, and paused when the target is only archived. `isolated` Schedules are n
 
 - The Schedule stops at its next firing, not when the Session is archived or deleted.
 - Creating an enabled Schedule for an archived or deleted Session, or enabling a disabled one,
-  returns `403 session_access_denied`; for a Schedule the Agent created with `cron` in a
+  returns `403 session_access_denied`; for a Schedule the Agent created with `cron` in an API
   Session that has since been deleted, enabling returns `409 origin_session_deleted` instead.
   The API has no operation that unarchives or restores a Session, so such a Schedule cannot run
   again; delete it.
 - Other updates, such as a new name or cadence or `enabled: false`, are accepted before and
   after the pause, and a Schedule that is still enabled pauses at its next firing. This also
   holds for a Schedule the Agent created with `cron` in a Session with Vault credentials or
-  isolation. The exception is a Schedule your application created to
+  isolation, except that while it is still enabled and that Session's binding is revoked or
+  expired, an update that keeps it enabled returns `409 vault_binding_revoked` or
+  `409 vault_binding_expired`; send `enabled: false` first. The exception is a Schedule your application created to
   [wake a Session with credentials](#wake-a-session-with-credentials): once that Session is
   archived or deleted, every update returns `403 session_access_denied`, and you can only
   delete the Schedule.
@@ -546,7 +548,7 @@ again:
 - `origin_session_deleted`: enabling returns `409 origin_session_deleted`. Delete the Schedule.
 - `target_session_archived` / `target_session_deleted`: enabling returns
   `403 session_access_denied`, or `409 origin_session_deleted` when the Agent created the
-  Schedule with `cron` in a Session that has since been deleted. The API cannot unarchive or
+  Schedule with `cron` in an API Session that has since been deleted. The API cannot unarchive or
   restore the Session. Delete the Schedule.
 - `vault_grant_*`: fix the Vault or credential, then enable it; enabling checks the grant again.
 
