@@ -2,7 +2,7 @@
 title: Vault（Beta）
 description: "Beta：把 MCP Server 的凭据存入 Vault（每个用户自己的，或所有 Session 共用的一份），绑定到 Sessions、派生的 Session 和 Schedule，并在用户离开时撤销。"
 source: /en/build/vault
-source_hash: 0e7e2660a743827ac0babc6c70d9dc3d2eaa4f38e8db1514af27e5ef23387e1e
+source_hash: 6c580e5bc3caafef28758259f076a065ded3ee577313496b1ff419453078c420
 ---
 
 # Vault（Beta）
@@ -555,14 +555,14 @@ curl -sS --fail-with-body --request POST \
 或者 Session 没有 Vault 凭据。
 
 撤销一个 Session 的 binding，也会让从它派生的 Session、以及它的 `cron` Schedule 新建的 Session 一起失去凭据。
-唤醒这个 Session 的 Schedule，以及 Agent 在其中用 `cron` 创建的 Schedule，会在下一次触发时暂停；以 `deleteAfterRun: true` 创建的 Schedule 则会被删除。
+唤醒这个 Session 的 Schedule，以及 Agent 在其中用 `cron` 创建的 Schedule，会在下一次触发时暂停；`deleteAfterRun` 为 `true` 的 Schedule 则会被删除。
 撤销某个由 Schedule 授权新建的 Session，不会停止那个 Schedule，见[被平台暂停](./schedules.md#paused-by-the-platform)。
 
 **归档或删除用户自己的 Vault 或 credential。** 下一次需要它的 MCP 连接或调用，
 会在所有使用它的 Session 中失败，其他用户的 Session 不受影响。
 这些 Session 的其余部分继续工作。归档保留 metadata 并报告 `purge_state`；
 删除返回 `204`，之后的读取返回 `404`。两者都不能撤销。归档或删除 Vault 后，其中的每个 credential 也随之停止使用，不需要先逐个移除。
-授权中使用该 Vault 的 Schedule 会在下一次触发时暂停；以 `deleteAfterRun: true` 创建的 Schedule 则会被删除。见[被平台暂停](./schedules.md#paused-by-the-platform)。
+授权中使用该 Vault 的 Schedule 会在下一次触发时暂停；`deleteAfterRun` 为 `true` 的 Schedule 则会被删除。见[被平台暂停](./schedules.md#paused-by-the-platform)。
 
 ::: code-group
 

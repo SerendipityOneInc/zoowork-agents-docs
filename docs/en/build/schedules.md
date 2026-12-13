@@ -324,7 +324,7 @@ If the policy already has `deny`, add `cron` to it. An update replaces the whole
 send the rest of it too. The Agent then cannot create Schedules in any Session.
 
 Denying `cron` does not pause or delete Schedules the Agent already created; they keep firing
-with the credentials of the Session that created them. List the Agent's Schedules and skip items with `completed: true`: they are Schedules created
+with the credentials of the Session that created them. List the Agent's Schedules and skip items with `completed: true`: they are Schedules
 with `deleteAfterRun: true` that have fired and been deleted, and a GET of them returns `404`. GET each of the others and delete those whose
 `originMetadata.surface` is `"session_api"`; those that also have `originMetadata.vaultBindingId`
 were created in a Session with Vault credentials. Schedules the Agent created in a channel
@@ -479,7 +479,7 @@ its own work. This needs no change to the Agent: every Agent that keeps `cron` h
 
 When a firing finds its credentials unusable, it starts no turn and creates no Session, the
 run is recorded as `skipped`, and the Schedule is paused. The firing sends `schedule.skipped`,
-whose `data.reason` is the `pauseReason` value from the table below. A Schedule created with
+whose `data.reason` is the `pauseReason` value from the table below. A Schedule with
 `deleteAfterRun: true` is deleted instead of paused, and no `schedule.paused` or
 `schedule.deleted` follows: `schedule.skipped` is the only event. The list of the Agent's
 Schedules then shows it with `completed: true` and `lastRunStatus: "skipped"`, and a GET of it
