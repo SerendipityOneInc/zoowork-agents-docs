@@ -593,8 +593,8 @@ Agent or Session, or a Session without Vault credentials.
 
 Revoking a Session's binding also ends the credentials of the Sessions spawned from it and of
 the Sessions its `cron` Schedules create. A Schedule that wakes the Session, or that the Agent
-created in it with `cron`, pauses at its next firing. Revoking one Session that a Schedule's
-grant created does not stop that Schedule; see
+created in it with `cron`, pauses at its next firing; a Schedule with
+`deleteAfterRun: true` is deleted instead. Revoking one Session that a Schedule's grant created does not stop that Schedule; see
 [Paused by the platform](./schedules.md#paused-by-the-platform).
 
 **Archive or delete the user's own Vault or credential.** The next MCP connection or call that
@@ -602,7 +602,8 @@ needs it fails in every Session that uses it, and other users' Sessions are not 
 rest of those Sessions keeps working. Archive keeps the metadata and reports `purge_state`;
 delete answers `204`, and later reads return `404`. Neither can be undone. Archiving or deleting
 a Vault also ends the use of every credential in it; you do not need to remove them first.
-A Schedule whose grant uses that Vault pauses at its next firing.
+A Schedule whose grant uses that Vault pauses at its next firing; a Schedule with
+`deleteAfterRun: true` is deleted instead. See [Paused by the platform](./schedules.md#paused-by-the-platform).
 
 ::: code-group
 

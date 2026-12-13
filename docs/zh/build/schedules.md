@@ -2,7 +2,7 @@
 title: Schedules
 description: 定时运行 Agent（包括使用 Vault 凭据）、覆盖 thinking 档位、检查执行记录并评价结果。
 source: /en/build/schedules
-source_hash: 3ffc5a534e0156b77408e07fd25c06a770a3026f0b81ab359bcdad6dae1d5e6f
+source_hash: 885e226eab4c13ce4eb7edade8e48ecadc305b7053c1aac27735751aa1c1c088
 ---
 
 # Schedules
@@ -238,7 +238,7 @@ GET 单个 Schedule 时，归属在 `originMetadata.usageAttribution` 中返回�
 | [给 Schedule 授予凭据](#grant-credentials-to-a-schedule) | 你的应用 | 新建一个 `session` Session，挂一条新的 binding。 |
 | [API Session 里的 `cron`](#cron-in-api-sessions) | Agent，用它的 `cron` 工具 | 在当前 Session 里运行，或新建一个继承其凭据的 Session。 |
 
-这三种都没有可以通知的对话，所以 `delivery.mode` 必须是 `none`。通过 [webhooks](./webhooks.md) 了解触发：`schedule.dispatched` 带执行这次触发的 Session 的 `session_id`，`run.*` 事件跟踪它的 run。触发到达某个 Session 时，[运行列表](#inspect-and-trigger-once)中的对应项带 `session_id`；被跳过的触发没有。再通过 Sessions API 读取该 Session。
+这三种都没有可以通知的对话，所以 `delivery.mode` 必须是 `none`。通过 [webhooks](./webhooks.md) 了解触发：`schedule.dispatched` 带执行这次触发的 Session 的 `session_id`，`run.*` 事件跟踪它的 run。被跳过的触发改为发送 `schedule.skipped`，不带 `session_id`。在[运行列表](#inspect-and-trigger-once)中，指向某一个 Session 的 Schedule（`session:<id>`，或用 `cron` 指向当前 Session）的每一项都带该 Session 的 `session_id`，被跳过的触发也带。`isolated` Schedule（包括带授权的）的项带这次触发所新建 Session 的 `session_id`；该 Session 不存在时就没有：触发在新建 Session 之前就被跳过，或者该 Session 已被删除。再通过 Sessions API 读取该 Session。
 
 ::: warning Agent 服务多个用户时，先决定它是否保留 `cron`
 `cron` 默认提供，Agent 能否给自己安排工作只由它的 `tool_policy` 决定，没有按 Session 的开关。在带某个终端用户凭据的 Session 中，Agent 可以创建无人值守、继续使用这些凭据的 Schedule。要阻止这一点，在 Agent 的 [`resource.tool_policy`](./tools.md#用-tool-policy-收窄工具集) 中禁用 `cron`：
@@ -249,7 +249,7 @@ GET 单个 Schedule 时，归属在 `originMetadata.usageAttribution` 中返回�
 
 策略中已有 `deny` 时，把 `cron` 加进去。更新会替换整个策略，所以其余部分也要一起发送。之后这个 Agent 在任何 Session 中都不能创建 Schedule。
 
-禁用 `cron` 不会暂停或删除 Agent 已经创建的 Schedule，它们会继续使用创建它们的 Session 的凭据触发。列出 Agent 的 Schedule，跳过 `completed: true` 的项：它们是已执行完的一次性 Schedule，GET 会返回 `404`。逐个 GET 其余的，删除 `originMetadata.surface` 为 `"session_api"` 的；其中同时带 `originMetadata.vaultBindingId` 的，是在带 Vault 凭据的 Session 中创建的。Agent 在渠道对话中创建的 Schedule 也带 `origin: "agent"`，但没有 `surface`；除非你也想删掉，否则保留它们。列表项不带 `origin` 和 `originMetadata`。
+禁用 `cron` 不会暂停或删除 Agent 已经创建的 Schedule，它们会继续使用创建它们的 Session 的凭据触发。列出 Agent 的 Schedule，跳过 `completed: true` 的项：它们是 `deleteAfterRun` 为 `true`、已经触发并被删除的 Schedule，GET 会返回 `404`。逐个 GET 其余的，删除 `originMetadata.surface` 为 `"session_api"` 的；其中同时带 `originMetadata.vaultBindingId` 的，是在带 Vault 凭据的 Session 中创建的。Agent 在渠道对话中创建的 Schedule 也带 `origin: "agent"`，但没有 `surface`；除非你也想删掉，否则保留它们。列表项不带 `origin` 和 `originMetadata`。
 :::
 
 ### 唤醒带凭据的 Session {#wake-a-session-with-credentials}
@@ -354,7 +354,7 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 
 ### 被平台暂停 {#paused-by-the-platform}
 
-触发时发现凭据不可用，就不执行 turn、不新建 Session，这次 run 记为 `skipped`，Schedule 被暂停。以 `deleteAfterRun: true` 创建的 Schedule 则会被删除，你收到的是 `schedule.deleted` 而不是 `schedule.paused`。被暂停的 Schedule，其读取响应带 `enabled: false` 和 `pauseReason`。`schedule.paused` webhook 在 `data.pause_reason` 中带同一个值。
+触发时发现凭据不可用，就不执行 turn、不新建 Session，这次 run 记为 `skipped`，Schedule 被暂停。这次触发会发送 `schedule.skipped`，其 `data.reason` 是下表中的 `pauseReason` 值。`deleteAfterRun` 为 `true` 的 Schedule 不会被暂停，而是被删除，之后也不会再有 `schedule.paused` 或 `schedule.deleted`：`schedule.skipped` 是唯一的事件。之后在 Agent 的 Schedule 列表里，它显示为 `completed: true`、`lastRunStatus: "skipped"`，GET 它会返回 `404`。被暂停的 Schedule，其读取响应带 `enabled: false` 和 `pauseReason`。`schedule.paused` webhook 在 `data.pause_reason` 中带同一个值。
 
 | `pauseReason` | 原因 |
 |---|---|
