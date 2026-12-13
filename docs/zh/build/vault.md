@@ -1,8 +1,8 @@
 ---
 title: Vault（Beta）
-description: "Beta：把 MCP Server 的凭据存入 Vault（每个用户自己的，或所有 Session 共用的一份），绑定到 Sessions，并在用户离开时撤销。"
+description: "Beta：把 MCP Server 的凭据存入 Vault（每个用户自己的，或所有 Session 共用的一份），绑定到 Sessions、派生的 Session 和 Schedule，并在用户离开时撤销。"
 source: /en/build/vault
-source_hash: df16c7029f4fb8890b3451c41e853a29164fab7c708f7b6ef3b52c0574a024ae
+source_hash: 4dc17c82a485eb68b11927b6966f6a6163ad3ac422b2520996da59e985ed319c
 ---
 
 # Vault（Beta）
@@ -302,8 +302,8 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 | `external_user_ref` | 可选，最长 256 个字符的标签，会在 binding 上返回，供你自己对账。它不能更改，也不授予任何权限。 |
 | `vault_binding_options` | 可选。`expires_at` 为 binding 设置截止时间（未来的时间，或用 `null` 表示不设截止）。`allow_delegate` 和 `allow_unattended` 必须为 `false`。 |
 
-不用的 Vault 字段请全部省略。只要字段存在，即使是 `null` 或 `[]`，该请求也会被视为 Vault 请求。
-带 Vault 字段时，`runtime_mode` 只能省略或为 `active`，
+不用的 Vault 字段请全部省略。只要字段存在，即使是 `null` 或 `[]`，请求也会走 Vault 路径：需要 Platform API key，否则返回 `400 vault.session_fields_unavailable`。`vault_ids` 为空或 `null`、其他 Vault 字段为默认值时，Session 按不带凭据创建。
+带非空 `vault_ids` 时，`runtime_mode` 只能省略或为 `active`，
 `config_version`、`skill_config_version` 和 `idle_compaction` 会被以 `400 invalid_request` 拒绝。
 
 创建时，Agent 的每个 Vault Server 恰好获得一份 credential。
@@ -358,16 +358,46 @@ binding 的 `profile` 在创建 Session 时确定：
 - 修改单个 Session 设置的请求，例如输入事件上的 `config_version`、Session 的模型、队列模式、
   idle compaction，或会改变状态的 Session 命令，返回 `403 vault.profile_restricted`。
   指令遵循 Agent 的当前配置。
-- Agent 通过 `sessions_spawn` 派生的 Session 不会收到这些凭据。在 `session` Session 中，
-  派生的 Session 与父 Session 共享 workspace 和 Memory，但不能使用 Vault MCP Server。
+- Agent 通过 `sessions_spawn` 在同一 Agent 上派生的 Session 继承父 Session 的凭据，
+  见[派生的 Session](#spawned-sessions)。Schedule 也可以使用这些凭据运行，见 [Schedule](#schedules)。
 
 本 beta 不支持：
 
-- 把凭据委托给派生的 Session 或 Schedule。Schedule 不能指向持有 Vault 凭据的 Session。
 - 来自[渠道](./channels.md)（已弃用）的会话，以及 ZooWork 自己的应用。只有当你的后端通过 API 创建 Session 时，
   才接受 Vault 字段，见[从聊天平台创建 Session](./sessions.md#chat-platforms)。
 - 供 sandbox 中命令使用的凭据，或配置在 Environment 上的凭据。
-- 延长 binding。binding 过期后，请创建新的 Session。
+- 延长 binding。binding 过期后，请创建新的 Session。派生的 Session 和 Schedule 新建的 Session 也是如此。
+
+### 派生的 Session {#spawned-sessions}
+
+2026-12-13 起在 production 可用。带 Vault 凭据的 Session 用 `sessions_spawn` 把工作交给同一 Agent 的子 Session 时，
+子 Session 继承父 Session 的凭据：credential 的选择相同，binding 的到期时间不晚于父 Session。
+这不需要按 Session 开启，也不能按 Session 关闭。
+
+- 其他 Agent 上的子 Session 不会收到凭据。`session` Session 不能派生其他 Agent 的 Session。
+- 子 Session 不能再派生自己的 Session。
+- 父 Session 的 binding 已撤销或过期时，`sessions_spawn` 向模型返回工具错误，不创建子 Session。
+- 撤销根 Session 的 binding，也会让子 Session 失去凭据。撤销子 Session 的 binding 不影响父 Session。
+- 删除 `shared` Session 不会撤销它的 binding：它派生的 Session 会保留继承的凭据，直到你撤销根 Session 的 binding。删除 `session` Session 会一并删除它派生的 Session。
+
+### Schedule {#schedules}
+
+2026-12-13 起在 production 可用。Schedule 可以用三种方式使用用户的凭据执行工作：
+
+| 方式 | 谁创建 | 每次触发 |
+|---|---|---|
+| 唤醒带凭据的 Session | 你的应用，使用 `sessionTarget: "session:<session_id>"` | 给那个 Session 加一轮，使用它自己的 binding。 |
+| 给 Schedule 授予凭据 | 你的应用，在 Schedule 上带 Session 的 Vault 字段 | 新建一个 `session` Session，挂一条在触发后 24 小时到期的新 binding。 |
+| Session 中的 `cron` | Agent，在通过 API 创建的 Session 中使用 `cron` 工具 | 在该 Session 中运行，或新建一个继承其凭据的 Session。 |
+
+这三种都没有可以通知的对话，所以 `delivery.mode` 必须是 `none`。字段、约束、webhook 和暂停规则见
+[带 Vault 凭据的 Schedule](./schedules.md#vault-credentials)。
+
+::: warning 服务多个用户的 Agent 默认带有 `cron`
+在带某个用户凭据的 Session 中，Agent 可以用 `cron` 创建无人值守、继续使用这些凭据的 Schedule。
+不希望这样时，在 Agent 的 `resource.tool_policy` 中把 `cron` 加入 `deny`。禁用 `cron` 不会停止 Agent 已经创建的 Schedule：
+GET 单个 Schedule，删除 `originMetadata.surface` 为 `"session_api"` 的。具体步骤见[带 Vault 凭据的 Schedule](./schedules.md#vault-credentials)。
+:::
 
 ## Owner 的凭据不被隔离 {#owner-credentials}
 
@@ -524,10 +554,15 @@ curl -sS --fail-with-body --request POST \
 `409 vault.binding_expired`。该路由返回 `404` 可能表示 Agent 或 Session 未知，
 或者 Session 没有 Vault 凭据。
 
+撤销一个 Session 的 binding，也会让从它派生的 Session、以及它的 `cron` Schedule 新建的 Session 一起失去凭据。
+唤醒这个 Session 的 Schedule，以及 Agent 在其中用 `cron` 创建的 Schedule，会在下一次触发时暂停。
+撤销某个由 Schedule 授权新建的 Session，不会停止那个 Schedule，见[被平台暂停](./schedules.md#paused-by-the-platform)。
+
 **归档或删除用户自己的 Vault 或 credential。** 下一次需要它的 MCP 连接或调用，
 会在所有使用它的 Session 中失败，其他用户的 Session 不受影响。
 这些 Session 的其余部分继续工作。归档保留 metadata 并报告 `purge_state`；
 删除返回 `204`，之后的读取返回 `404`。两者都不能撤销。归档或删除 Vault 后，其中的每个 credential 也随之停止使用，不需要先逐个移除。
+授权中使用该 Vault 的 Schedule 会在下一次触发时暂停。
 
 ::: code-group
 
@@ -560,6 +595,7 @@ curl -sS --fail-with-body --request DELETE "$ZOOWORK_BASE_URL/vaults/$VAULT_ID" 
 `deleteVaultCredential` / `delete_vault_credential` 以同样的方式接收 Vault ID、credential ID 和该 credential 的 `revision`。
 
 **删除 Session。** 见 [Session 操作](./session-operations.md#delete-a-session)。
+删除 `shared` Session 不会撤销它的 binding：它派生的 Session 会保留继承的凭据，直到你撤销根 Session 的 binding。删除 `session` Session 会一并删除它派生的 Session。
 
 撤销不具有追溯效力。在撤销、归档或删除提交之前已被受理的调用，仍可能完成。
 
@@ -646,6 +682,8 @@ curl -sS --fail-with-body "$ZOOWORK_BASE_URL/vault-offboardings/$OFFBOARDING_ID"
 `not_found` 表示经过多次尝试，仍无法用该 key 找到对应的 Agent 或 Session；
 它**不是**撤销。请自行检查这些 Session。`failed` 表示被拒绝（例如 `vault.revision_conflict`）或重试已耗尽。
 同一组织和 Project 的 key 都可以读取该 ledger，它会把操作者记录为 `actor_ref`，并附带 `correlation_id`。ledger 作为这次请求的记录保留，没有删除它的路由。
+
+撤销 Session 不会停止带有该用户授权的 Schedule：它每次触发都会新建 Session。请删除这些 Schedule，或归档该用户的 Vault。
 
 ## Idempotency key 与 revision {#idempotency-keys-and-revisions}
 

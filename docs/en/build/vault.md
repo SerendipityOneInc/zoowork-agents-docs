@@ -1,5 +1,5 @@
 ---
-description: "Beta: store MCP server credentials in a Vault, each user's own or one shared by every Session, attach them to Sessions, and revoke them when a user leaves."
+description: "Beta: store MCP server credentials in a Vault, each user's own or one shared by every Session, attach them to Sessions, spawned Sessions, and Schedules, and revoke them when a user leaves."
 ---
 
 # Vault (beta)
@@ -312,8 +312,10 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 | `external_user_ref` | Optional label of up to 256 characters, returned on the binding for your own reconciliation. It cannot change and grants nothing. |
 | `vault_binding_options` | Optional. `expires_at` sets a deadline for the binding (a future time, or `null` for none). `allow_delegate` and `allow_unattended` must be `false`. |
 
-Omit every Vault field you do not use. A field that is present, even as `null` or `[]`, makes
-the request a Vault request. With Vault fields, `runtime_mode` can only be omitted or `active`,
+Omit every Vault field you do not use. A field that is present, even as `null` or `[]`, sends
+the request through the Vault path: it needs a Platform API key, or it returns
+`400 vault.session_fields_unavailable`. With `vault_ids` empty or `null` and the other Vault
+fields at their defaults, the Session is created without credentials. With a non-empty `vault_ids`, `runtime_mode` can only be omitted or `active`,
 and `config_version`, `skill_config_version`, and `idle_compaction` are refused with
 `400 invalid_request`.
 
@@ -372,19 +374,60 @@ In both profiles:
 - Requests that change a per-Session setting, such as a `config_version` on an input event, the
   Session's model, queue mode, idle compaction, or a state-changing Session command, return
   `403 vault.profile_restricted`. Instructions follow the Agent's current configuration.
-- Sessions the Agent spawns with `sessions_spawn` do not receive the credentials. In a
-  `session` Session, a spawned Session shares the parent's workspace and Memory but cannot use
-  the Vault MCP servers.
+- Sessions the Agent spawns with `sessions_spawn` on the same Agent inherit the parent's
+  credentials; see [Spawned Sessions](#spawned-sessions). Schedules can also run with the
+  credentials; see [Schedules](#schedules).
 
 Not supported in this beta:
 
-- Delegating credentials to spawned Sessions or to Schedules. A Schedule cannot target a
-  Session that has Vault credentials.
 - Conversations from [channels](./channels.md), which are deprecated, and ZooWork's own apps.
   Vault fields are accepted only when your backend creates a Session through the API; see
   [Sessions from a chat platform](./sessions.md#chat-platforms).
 - Credentials for commands in the sandbox, or credentials configured on an Environment.
-- Extending a binding. When a binding expires, create a new Session.
+- Extending a binding. When a binding expires, create a new Session. This also applies to
+  spawned Sessions and to Sessions that Schedules create.
+
+### Spawned Sessions {#spawned-sessions}
+
+Available in production since 2026-12-13. When a Session with Vault credentials uses
+`sessions_spawn` to hand work to a child Session of the same Agent, the child inherits the
+parent's credentials: the same credential selection, with a binding that expires no later than
+the parent's. You do not enable this per Session, and you cannot turn it off per Session.
+
+- A child Session on another Agent receives no credentials. A `session` Session cannot spawn
+  Sessions of another Agent.
+- A child Session cannot spawn Sessions of its own.
+- If the parent's binding is revoked or expired, `sessions_spawn` returns a tool error to the
+  model and creates no child Session.
+- Revoking the root Session's binding also ends the children's credentials. Revoking a child's
+  binding does not affect the parent.
+- Deleting a `shared` Session does not revoke its binding: Sessions it spawned keep their
+  inherited credentials until you revoke the root Session's binding. Deleting a `session`
+  Session also deletes the Sessions it spawned.
+
+### Schedules {#schedules}
+
+Available in production since 2026-12-13. A Schedule can run work with a user's credentials in
+three ways:
+
+| Way | Created by | Each firing |
+|---|---|---|
+| Wake a Session with credentials | Your application, with `sessionTarget: "session:<session_id>"` | Adds a turn to that Session, which uses its own binding. |
+| Grant credentials to the Schedule | Your application, with the Session's Vault fields on the Schedule | Creates a new `session` Session with a new binding that expires 24 hours after the firing. |
+| `cron` in a Session | The Agent, with its `cron` tool in a Session created through the API | Runs in that Session, or creates a Session that inherits its credentials. |
+
+None of these can announce to a conversation, so `delivery.mode` must be `none`. Fields,
+constraints, webhooks, and the pause rules are in
+[Schedules with Vault credentials](./schedules.md#vault-credentials).
+
+::: warning An Agent that serves several users has `cron` by default
+In a Session with one user's credentials, the Agent can use `cron` to create unattended
+Schedules that keep using those credentials. If that is not intended, add `cron` to `deny` in
+the Agent's `resource.tool_policy`. Denying `cron` does not stop Schedules the Agent already
+created: delete those whose `originMetadata.surface` is `"session_api"` on a GET of the
+Schedule. See [Schedules with Vault credentials](./schedules.md#vault-credentials) for the
+steps.
+:::
 
 ## Owner credentials are not isolated {#owner-credentials}
 
@@ -548,11 +591,18 @@ explicit denials still work. A Session whose binding expired returns
 `409 vault.binding_expired` in the same places. A `404` from this route can mean an unknown
 Agent or Session, or a Session without Vault credentials.
 
+Revoking a Session's binding also ends the credentials of the Sessions spawned from it and of
+the Sessions its `cron` Schedules create. A Schedule that wakes the Session, or that the Agent
+created in it with `cron`, pauses at its next firing. Revoking one Session that a Schedule's
+grant created does not stop that Schedule; see
+[Paused by the platform](./schedules.md#paused-by-the-platform).
+
 **Archive or delete the user's own Vault or credential.** The next MCP connection or call that
 needs it fails in every Session that uses it, and other users' Sessions are not affected. The
 rest of those Sessions keeps working. Archive keeps the metadata and reports `purge_state`;
 delete answers `204`, and later reads return `404`. Neither can be undone. Archiving or deleting
 a Vault also ends the use of every credential in it; you do not need to remove them first.
+A Schedule whose grant uses that Vault pauses at its next firing.
 
 ::: code-group
 
@@ -586,6 +636,9 @@ curl -sS --fail-with-body --request DELETE "$ZOOWORK_BASE_URL/vaults/$VAULT_ID" 
 the credential's `revision` in the same way.
 
 **Delete the Session.** See [Session operations](./session-operations.md#delete-a-session).
+Deleting a `shared` Session does not revoke its binding: Sessions it spawned keep their
+inherited credentials until you revoke the root Session's binding. Deleting a `session` Session
+also deletes the Sessions it spawned.
 
 Revocation is not retroactive. A call admitted before the revoke, archive, or delete committed
 can still complete.
@@ -676,6 +729,9 @@ it is **not** a revocation. Check those Sessions yourself. `failed` means a refu
 `vault.revision_conflict`, or retries ran out. The ledger is readable with keys of the same
 organization and Project, and records the operator as `actor_ref` with a `correlation_id`. It is
 kept as a record of the request; no route deletes it.
+
+Revoking Sessions does not stop a Schedule that has a grant for the user: each firing creates a
+new Session. Delete those Schedules, or archive the user's Vault.
 
 ## Idempotency keys and revisions
 

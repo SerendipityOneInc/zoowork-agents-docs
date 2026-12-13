@@ -2,7 +2,7 @@
 title: TypeScript SDK 参考
 description: 查询公共 API 的 TypeScript SDK 方法、thinking 类型、helper 和错误类。
 source: /en/reference/typescript-sdk
-source_hash: 3b506a4b52112fe7f301c98d71232c912c8e3239e721e5c144373da3a699ea48
+source_hash: 285c262b0c9996eca59a2430accb79e41b678b5415de14073c4fc5e9962f7dbe
 ---
 
 # TypeScript SDK 参考
@@ -1531,7 +1531,7 @@ interface SessionVaultFields {
 }
 ```
 
-带这些字段时，类型要求 `isolation` 和 idempotency key，但不保证请求会被接受。`SessionCreateInput` 允许 `idle_compaction` 和 `runtime_mode`，而服务端在带 Vault 字段时会以 `400 invalid_request` 拒绝 `idle_compaction`、`config_version`、`skill_config_version` 以及 `'active'` 以外的 `runtime_mode`。不要把 Vault 字段传成 `null` 或 `[]`；任何一个 Vault 字段都会让请求成为 Vault 请求。回执包含 `project_id`、`vault_ids` 和 `vault_binding`（`VaultBinding`）。
+带这些字段时，类型要求 `isolation` 和 idempotency key，但不保证请求会被接受。`SessionCreateInput` 允许 `idle_compaction` 和 `runtime_mode`，而服务端在 `vault_ids` 非空时会以 `400 invalid_request` 拒绝 `idle_compaction`、`config_version`、`skill_config_version` 以及 `'active'` 以外的 `runtime_mode`。不要把 Vault 字段传成 `null` 或 `[]`；任何一个 Vault 字段都会让请求成为 Vault 请求。回执包含 `project_id`、`vault_ids` 和 `vault_binding`（`VaultBinding`）。
 
 ### 记录类型 {#records}
 

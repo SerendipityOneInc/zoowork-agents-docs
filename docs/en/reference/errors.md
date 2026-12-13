@@ -250,7 +250,7 @@ which accepts both spellings and returns the dotted code. `code` is set by TypeS
 | `vault.invalid_vault_request` | 400 | `credential_bindings`, `external_user_ref`, or `vault_binding_options` without a non-empty `vault_ids`. |
 | `vault.isolation_required` | 400 | A Session create with Vault fields omitted `isolation`. Send `isolation: "session"` or `"shared"`. A retry that reuses the `Idempotency-Key` must also send it. |
 | `vault.unsupported_binding_option` | 400 | `allow_delegate` or `allow_unattended` set to `true`. |
-| `invalid_request` | 400 | With Vault fields: a `runtime_mode` other than `active`, `config_version`, `skill_config_version`, `idle_compaction`, or a past `vault_binding_options.expires_at`. |
+| `invalid_request` | 400 | With a non-empty `vault_ids`: a `runtime_mode` other than `active`, `config_version`, `skill_config_version`, `idle_compaction`, or a past `vault_binding_options.expires_at`. |
 | `vault.binding_denied` | 403 | A `credential_bindings` entry names a server that is not a Vault server of the Agent, a credential outside the attached Vaults, or one whose URL does not match. |
 | `vault.payload_too_large` | 413 | The request is too large. |
 
@@ -281,6 +281,28 @@ which accepts both spellings and returns the dotted code. `code` is set by TypeS
 | `vault.key_unavailable` | 503 | The stored credential material can no longer be read. Submit new material with an update. |
 | `vault.rate_limited` | 429 | Too many Vault requests. Honor `Retry-After` when present. |
 | `vault.invalid_response` | 502 | Vault returned a response the gateway could not use. |
+
+**Schedule routes**
+
+Creating, updating, or enabling a
+[Schedule with Vault credentials](../build/schedules.md#vault-credentials) can return these.
+`type` holds the code in the runtime spelling shown here. For `vault_binding_revoked` and
+`vault_binding_expired`, the body also has `code` set to `vault.binding_revoked` /
+`vault.binding_expired`, as on Session routes, so `vaultSessionErrorCode()` /
+`vault_session_error_code()` matches them. The other codes arrive as
+`{ "error": { "type", "message" } }` without `code`. Keep a `status` fallback.
+
+| `type` | HTTP | Cause | What to do |
+|---|---:|---|---|
+| `session_access_denied` | 403 | `sessionTarget` names a Session the Schedule cannot use: one that is deleted or archived, started by `sessions_spawn`, inside another Session's isolation tree, or not of this Agent. | Target a Session your application created with Vault fields, or put a grant on the Schedule. |
+| `vault_binding_revoked` / `vault_binding_expired` | 409 | The woken Session's binding is revoked or expired. | Create a new Session and a new Schedule for it. |
+| `vault_archived` | 409 | The grant names an archived Vault. | Use an active Vault. |
+| `invalid_vault_request` | 400 | `isolation` without a non-empty `vault_ids`, `isolation: "shared"`, or `vault_binding_options.expires_at` in a grant, or a PUT that removes the grant or adds one to a Schedule created without it. | Fix the request, or delete the Schedule and create a new one. |
+| `isolation_required` | 400 | A non-empty `vault_ids` without `isolation`. | Send `isolation: "session"`. |
+
+When the Schedule is enabled, a grant is checked as Session creation is, so a Vault the Agent cannot see returns `404`, a
+missing or ambiguous credential returns `409`, and a `credential_bindings` selection that does
+not match returns `403 binding_denied`.
 
 A failed MCP call inside a run is not an HTTP error. It appears in the event stream as
 `agent.error` with `kind: "mcp_authentication_failed"` or `"mcp_connection_failed"`, the server

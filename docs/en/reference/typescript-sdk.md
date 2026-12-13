@@ -1650,7 +1650,7 @@ interface SessionVaultFields {
 
 With these fields the types require `isolation` and the idempotency key, but they do not
 guarantee the request is accepted. The server refuses `idle_compaction`, `config_version`,
-`skill_config_version`, and a `runtime_mode` other than `'active'` together with Vault fields,
+`skill_config_version`, and a `runtime_mode` other than `'active'` when `vault_ids` is non-empty,
 with `400 invalid_request`, although `SessionCreateInput` allows `idle_compaction` and
 `runtime_mode`. Do not pass a Vault field as `null` or `[]`; any Vault field makes the request a
 Vault request. The receipt has

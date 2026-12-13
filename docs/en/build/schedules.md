@@ -1,5 +1,5 @@
 ---
-description: Run scheduled Agent turns, override their thinking level, inspect executions, and evaluate results.
+description: Run scheduled Agent turns, including with Vault credentials, override their thinking level, inspect executions, and evaluate results.
 ---
 
 # Schedules
@@ -101,7 +101,8 @@ a typical run, or target one Session when runs must not overlap.
 
 Use `sessionTarget: "session:<session_id>"` to target an existing session of this Agent.
 `sessionTarget` is immutable after creation. Create another schedule when the conversation
-target must change.
+target must change. A target Session with Vault credentials has extra rules; see
+[Schedules with Vault credentials](#vault-credentials).
 
 The `isolated` target is not Session isolation. The Session it creates separates
 conversation history only and uses the Agent's workspace and memory. See
@@ -207,7 +208,8 @@ curl -X PUT "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules/$SCHEDULE_ID" \
 
 Use the same update with `enabled:false` to pause future executions, including manual triggers. Pausing does not
 cancel work already dispatched; use a [session interrupt](./events.md#user-interrupt) when
-you also need to stop its current run.
+you also need to stop its current run. The platform can also pause a Schedule whose Vault
+credentials are no longer usable; see [Paused by the platform](#paused-by-the-platform).
 
 Delete the schedule when it is no longer needed:
 
@@ -253,6 +255,250 @@ API call, or assume that runtime scheduling tools and the public SDK expose iden
 The public session API has no spending-cap or budget-resume contract. Use
 [Usage](../reference/usage.md) for consumption visibility; setting a timeout or pausing a
 schedule does not undo consumption already incurred.
+
+### Usage attribution {#usage-attribution}
+
+Usage from each firing is attributed to the API key that created the Schedule: the key that
+called create, or, for a Schedule the Agent created with `cron`, the key of the turn in which
+the Agent created it. When that turn did not come from an API key, the usage is not
+attributed to a key. The organization that owns the Agent pays in every case.
+
+- An update made with another key does not change the attribution.
+- After the creator key is revoked, later firings still carry its ID.
+- This applies to Schedules created from 2026-12-13. Firings of Schedules created earlier are
+  not attributed to a key.
+
+A GET of one Schedule returns the attribution in `originMetadata.usageAttribution`. List items
+do not include it. `apiKeyId` is the key's ID, never its secret.
+
+```json
+{
+  "schedule_id": "daily-digest",
+  "originMetadata": {
+    "kind": "management",
+    "usageAttribution": {
+      "source": "managed_api",
+      "apiKeyId": "…",
+      "actorUid": "…",
+      "orgId": "…"
+    }
+  }
+}
+```
+
+The example omits the other fields of the response.
+
+## Schedules with Vault credentials {#vault-credentials}
+
+Available in production since 2026-12-13. A Schedule can run work with a user's
+[Vault](./vault.md) credentials in three ways:
+
+| Way | Created by | Each firing |
+|---|---|---|
+| [Wake a Session with credentials](#wake-a-session-with-credentials) | Your application | Adds a turn to that Session, which uses its own binding. |
+| [Grant credentials to the Schedule](#grant-credentials-to-a-schedule) | Your application | Creates a new `session` Session with a new binding. |
+| [`cron` in an API Session](#cron-in-api-sessions) | The Agent, with its `cron` tool | Runs in the current Session, or creates a Session that inherits its credentials. |
+
+None of these has a conversation to announce to, so `delivery.mode` must be `none`. Learn
+about firings from [webhooks](./webhooks.md): `schedule.dispatched` carries the `session_id` of
+the Session that runs the firing, and `run.*` events follow its run. Entries of the
+[runs list](#inspect-and-trigger-once) carry `session_id` when the firing reached a Session; a
+skipped firing has none. Read the Session through the Sessions API.
+
+::: warning Decide whether an Agent that serves several users keeps `cron`
+`cron` is provided by default, and only the Agent's `tool_policy` decides whether the Agent can
+schedule its own work; there is no per-Session switch. In a Session with an end user's
+credentials, the Agent can create unattended Schedules that keep using those credentials. To
+prevent this, deny `cron` in the Agent's
+[`resource.tool_policy`](./tools.md#narrowing-the-tool-set-with-tool-policy):
+
+```json
+{"deny":["cron"]}
+```
+
+If the policy already has `deny`, add `cron` to it. An update replaces the whole policy, so
+send the rest of it too. The Agent then cannot create Schedules in any Session.
+
+Denying `cron` does not pause or delete Schedules the Agent already created; they keep firing
+with the credentials of the Session that created them. List the Agent's Schedules and skip items with `completed: true`: they are finished one-shot
+Schedules, and a GET of them returns `404`. GET each of the others and delete those whose
+`originMetadata.surface` is `"session_api"`; those that also have `originMetadata.vaultBindingId`
+were created in a Session with Vault credentials. Schedules the Agent created in a channel
+conversation also have `origin: "agent"` but no `surface`; keep them unless you want them gone.
+List items do not include `origin` or `originMetadata`.
+:::
+
+### Wake a Session with credentials {#wake-a-session-with-credentials}
+
+Set `sessionTarget: "session:<session_id>"` to a Session of the same Agent that has Vault
+credentials. Each firing adds a turn to that Session, using its own binding. When the Session
+is busy, the firing waits behind the current turn.
+
+- The target must not be deleted or archived and must hold its own binding: a Session started
+  by `sessions_spawn`, or one inside another Session's isolation tree, does not qualify.
+  Otherwise create returns `403 session_access_denied`.
+- `delivery.mode` must be `none`, and `wakeMode: "next-heartbeat"` is refused. Both return
+  `400`.
+- If the binding is already revoked or expired when you create or enable the Schedule, the
+  request returns `409 vault_binding_revoked` or `409 vault_binding_expired`.
+- Only your application can create this Schedule. The Agent's `cron` tool cannot target another
+  Session with credentials.
+- If the target is deleted or archived later, the Schedule stays and later firings are recorded
+  as failed runs.
+
+### Grant credentials to a Schedule {#grant-credentials-to-a-schedule}
+
+Send the Vault fields of [Session creation](./vault.md#start-a-session-with-the-vault) with the
+Schedule: `isolation`, `vault_ids`, and optionally `credential_bindings` and
+`external_user_ref`. Each firing creates a new `session` Session with a new binding and runs one
+turn in it. The SDKs pass these fields through as plain fields of the Schedule input.
+
+::: code-group
+
+```ts [TypeScript]
+await client.createSchedule(agentId, {
+  schedule_id: `daily-sync-${user.id}`,
+  schedule: { kind: 'cron', expr: '0 9 * * *', tz: 'Asia/Shanghai' },
+  payload: { kind: 'agentTurn', message: 'Sync open tickets.' },
+  sessionTarget: 'isolated',
+  delivery: { mode: 'none' },
+  isolation: 'session',
+  vault_ids: [vaultId],
+  external_user_ref: user.id,
+  enabled: true,
+})
+```
+
+```python [Python]
+await client.create_schedule(agent_id, {
+    "schedule_id": f"daily-sync-{user_id}",
+    "schedule": {"kind": "cron", "expr": "0 9 * * *", "tz": "Asia/Shanghai"},
+    "payload": {"kind": "agentTurn", "message": "Sync open tickets."},
+    "sessionTarget": "isolated",
+    "delivery": {"mode": "none"},
+    "isolation": "session",
+    "vault_ids": [vault_id],
+    "external_user_ref": user_id,
+    "enabled": True,
+})
+```
+
+```bash [curl]
+jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
+  '{schedule_id:("daily-sync-" + $user),
+    schedule:{kind:"cron", expr:"0 9 * * *", tz:"Asia/Shanghai"},
+    payload:{kind:"agentTurn", message:"Sync open tickets."},
+    sessionTarget:"isolated", delivery:{mode:"none"},
+    isolation:"session", vault_ids:[$vault], external_user_ref:$user, enabled:true}' |
+  curl -sS --fail-with-body "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules" \
+    -H "Authorization: Bearer $ZOOWORK_API_KEY" \
+    -H 'Content-Type: application/json' \
+    --data-binary @-
+```
+
+:::
+
+Shape rules, checked on create and PUT:
+
+- `isolation` must be `session`. `isolation: "shared"`, `isolation: "session"` without a
+  non-empty `vault_ids`, or `vault_binding_options.expires_at` returns
+  `400 invalid_vault_request`. A non-empty `vault_ids` without `isolation` returns
+  `400 isolation_required`, and an unknown `isolation` value `400 invalid_request`.
+- On create, `vault_ids: []` or `null` with no other Vault field is ignored, and the Schedule
+  is created without credentials. On a Schedule that has a grant, a PUT with such a value
+  returns `400 invalid_vault_request`, as described below. When you declare a grant, always
+  send `isolation: "session"` with a non-empty `vault_ids`.
+- `sessionTarget` must be `isolated` or omitted, and `delivery.mode` must be `none`. `command`
+  payloads and `wakeMode: "next-heartbeat"` are refused.
+- The Schedule has exactly one time rule: one cron expression, one `every` interval, or one `at`
+  time, with at least 5 minutes between firings.
+- Declare the grant at creation. A PUT without the grant fields keeps the stored grant, and a
+  PUT with them replaces it as a whole. A PUT cannot remove the grant or add one to a Schedule
+  created without it; it returns `400 invalid_vault_request`. Delete the Schedule instead.
+- Only your application can declare a grant. The Agent's `cron` tool cannot.
+
+Creating an enabled Schedule, enabling one, and a PUT on an enabled one check the grant as
+Session creation does; a Schedule created with `enabled: false` is checked when you enable it.
+A Vault the Agent cannot see
+returns `404`, an archived Vault `409 vault_archived`, a missing or ambiguous credential
+`409`, and a `credential_bindings` selection that does not match `403 binding_denied`. Every
+firing checks it again. Other behavior:
+
+- The binding of each Session a firing creates expires 24 hours after the firing and cannot be
+  extended.
+- Revoking the binding of one of those Sessions affects only that Session; the next firing
+  creates a new one. To stop the Schedule, pause or delete it, or archive the Vault it uses.
+- Sessions that firings create are not deleted automatically. Delete them yourself.
+
+Management reads, GET and list, return the stored grant as `vaultGrant`:
+
+```json
+{
+  "vaultGrant": {
+    "isolation": "session",
+    "vault_ids": ["vlt_…"],
+    "credential_bindings": [],
+    "external_user_ref": "user-42"
+  }
+}
+```
+
+`credential_bindings` holds `{ "server_name", "credential_id" }` entries, and
+`external_user_ref` is `null` when you did not send it.
+
+### `cron` in API Sessions {#cron-in-api-sessions}
+
+In a Session created through the Sessions API, the Agent can use its `cron` tool to schedule
+its own work. This needs no change to the Agent: every Agent that keeps `cron` has it.
+
+- Delivery is always `none`. A request for `announce` returns an error the model sees.
+- The Agent sees and changes only the Schedules created in the same Session. Your application
+  manages every Schedule of the Agent, including these, through the Schedule routes.
+- In a Session without Vault credentials or isolation, the target can be the current Session,
+  `isolated`, or another such Session of the same Agent created through the API. That includes
+  a Session that belongs to another of your users. If the Agent serves several end users,
+  create their Sessions with `isolation: "session"`, or deny `cron`.
+- In a Session with Vault credentials or `isolation: "session"`, the target can only be the
+  current Session or `isolated`; another Session returns `403 session_access_denied`. An
+  `isolated` Schedule creates a new Session per firing. With credentials, its binding derives
+  from the current Session's root binding, with the same credentials and expiry. With
+  isolation, it joins the current Session's isolation tree. Such a Schedule needs exactly one
+  time rule, at least 5 minutes apart, and the Sessions it creates cannot use `sessions_spawn`.
+- `cron` takes no credential parameters. A Schedule uses only the credentials the current
+  Session already has.
+- A Schedule created in a Session with credentials or isolation pauses when that Session's
+  binding is revoked or expires, and when the Session is deleted. A Schedule created in any
+  other Session keeps firing after the Session is deleted, and firings that target the deleted
+  Session fail; delete it through the Schedule routes.
+
+### Paused by the platform {#paused-by-the-platform}
+
+When a firing finds its credentials unusable, it starts no turn and creates no Session, the
+run is recorded as `skipped`, and the Schedule is paused. A Schedule created with
+`deleteAfterRun: true` is deleted instead, and you receive `schedule.deleted` rather than
+`schedule.paused`. Read responses of a paused Schedule have
+`enabled: false` and `pauseReason`. The `schedule.paused` webhook carries the same value as
+`data.pause_reason`.
+
+| `pauseReason` | Cause |
+|---|---|
+| `vault_binding_revoked`, `vault_binding_expired` | The binding of the woken Session, or of the Session where the Agent created the Schedule with `cron`, was revoked or expired. |
+| `vault_grant_vault_not_found`, `vault_grant_vault_archived`, `vault_grant_credential_missing`, `vault_grant_credential_ambiguous`, `vault_grant_binding_denied`, and other `vault_grant_*` values | The Schedule's grant can no longer create a Session, for example because the Vault was deleted or archived. |
+| `origin_session_deleted` | The Session where the Agent created the Schedule with `cron` was deleted. |
+
+Treat an unknown `pauseReason` as paused by the platform. Before you enable such a Schedule
+again:
+
+- `vault_binding_revoked` / `vault_binding_expired`: revocation and expiry cannot be undone, and
+  enabling returns `409` with the same code. Delete the Schedule and create a new one for a new
+  Session.
+- `origin_session_deleted`: enabling is accepted, but the next firing pauses the Schedule again.
+  Delete it.
+- `vault_grant_*`: fix the Vault or credential, then enable it; enabling checks the grant again.
+
+Transient failures, such as a timeout, fail only that firing and do not pause the Schedule.
+While the Agent is stopped or deleted, firings are skipped with `reason: "runtime_stopped"` as
+for any Schedule, and the Schedule is not paused.
 
 ## Override the thinking level {#override-the-thinking-level}
 

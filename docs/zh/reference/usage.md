@@ -1,7 +1,7 @@
 ---
 description: 通过SDK或公共HTTP API查询Usage和组织余额，理解key scope、筛选与分页。
 source: /en/reference/usage
-source_hash: 1857750d043f3d95bf365c141724773081b9f4106833303930287532fa401597
+source_hash: 69c631a7d71399f7acaa058f54d5888e29d9436c08615526a2bc77e9bcb8cb12
 ---
 
 # Usage
@@ -24,6 +24,8 @@ curl -sS --fail-with-body --get "$ZOOWORK_BASE_URL/usage" \
 Usage 查询可以使用 `getUsage()` / `get_usage()` 或 HTTP。
 
 Platform key 只能读取归属于自身的 Usage。省略 `api_key_id` 就查询这一 scope；传入其他 key 的 ID 会被拒绝。组织管理员使用 Platform 的 Usage 页面查看组织整体 Usage，包括共享 sandbox 成本。API key 不会继承 UI 的组织级权限。
+
+Schedule 触发产生的用量归到创建该 Schedule 的 key，见 [Schedules](../build/schedules.md#usage-attribution)。
 
 ## 金额与账户余额 {#amounts-and-account-balance}
 
