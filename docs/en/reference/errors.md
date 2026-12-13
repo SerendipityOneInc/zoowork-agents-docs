@@ -286,7 +286,11 @@ which accepts both spellings and returns the dotted code. `code` is set by TypeS
 
 Creating, updating, or enabling a
 [Schedule with Vault credentials](../build/schedules.md#vault-credentials) can return these.
-`type` holds the code in the runtime spelling shown here. Keep a `status` fallback.
+`type` holds the code in the runtime spelling shown here. For `vault_binding_revoked` and
+`vault_binding_expired`, the body also has `code` set to `vault.binding_revoked` /
+`vault.binding_expired`, as on Session routes, so `vaultSessionErrorCode()` /
+`vault_session_error_code()` matches them. The other codes arrive as
+`{ "error": { "type", "message" } }` without `code`. Keep a `status` fallback.
 
 | `type` | HTTP | Cause | What to do |
 |---|---:|---|---|
@@ -296,8 +300,9 @@ Creating, updating, or enabling a
 | `invalid_vault_request` | 400 | A grant with `isolation: "shared"`, an empty `vault_ids`, or `vault_binding_options.expires_at`, or a PUT that removes the grant or adds one to a Schedule created without it. | Fix the request, or delete the Schedule and create a new one. |
 | `isolation_required` | 400 | `vault_ids` without `isolation`. | Send `isolation: "session"`. |
 
-A grant is checked as Session creation is, so a Vault the Agent cannot see returns `404`, and a
-missing or ambiguous credential returns `409`.
+A grant is checked as Session creation is, so a Vault the Agent cannot see returns `404`, a
+missing or ambiguous credential returns `409`, and a `credential_bindings` selection that does
+not match returns `403 binding_denied`.
 
 A failed MCP call inside a run is not an HTTP error. It appears in the event stream as
 `agent.error` with `kind: "mcp_authentication_failed"` or `"mcp_connection_failed"`, the server

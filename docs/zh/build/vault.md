@@ -2,7 +2,7 @@
 title: Vault（Beta）
 description: "Beta：把 MCP Server 的凭据存入 Vault（每个用户自己的，或所有 Session 共用的一份），绑定到 Sessions、派生的 Session 和 Schedule，并在用户离开时撤销。"
 source: /en/build/vault
-source_hash: 0275963e49ca4305f218c5fb08d40e2aeb140f0f95504b26523edfa7e83313ea
+source_hash: c16aae133bc3a3371137af04a80a183dfce3066f7e8536e479a70ffdf9f8e540
 ---
 
 # Vault（Beta）
@@ -378,7 +378,7 @@ binding 的 `profile` 在创建 Session 时确定：
 - 子 Session 不能再派生自己的 Session。
 - 父 Session 的 binding 已撤销或过期时，`sessions_spawn` 向模型返回工具错误，不创建子 Session。
 - 撤销根 Session 的 binding，也会让子 Session 失去凭据。撤销子 Session 的 binding 不影响父 Session。
-- 删除 Session 不会撤销它的 binding。要停止整棵树，请撤销根 Session 的 binding。
+- 删除 `shared` Session 不会撤销它的 binding：它派生的 Session 会保留继承的凭据，直到你撤销根 Session 的 binding。删除 `session` Session 会一并删除它派生的 Session。
 
 ### Schedule {#schedules}
 
@@ -395,8 +395,8 @@ binding 的 `profile` 在创建 Session 时确定：
 
 ::: warning 服务多个用户的 Agent 默认带有 `cron`
 在带某个用户凭据的 Session 中，Agent 可以用 `cron` 创建无人值守、继续使用这些凭据的 Schedule。
-不希望这样时，在 Agent 的 `resource.tool_policy` 中把 `cron` 加入 `deny`，见
-[带 Vault 凭据的 Schedule](./schedules.md#vault-credentials)。
+不希望这样时，在 Agent 的 `resource.tool_policy` 中把 `cron` 加入 `deny`，并删除 Agent 已经创建的 Schedule：GET 单个 Schedule 时它们带 `origin: "agent"`。
+禁用 `cron` 不会停止已有的 Schedule。见[带 Vault 凭据的 Schedule](./schedules.md#vault-credentials)。
 :::
 
 ## Owner 的凭据不被隔离 {#owner-credentials}
@@ -595,7 +595,7 @@ curl -sS --fail-with-body --request DELETE "$ZOOWORK_BASE_URL/vaults/$VAULT_ID" 
 `deleteVaultCredential` / `delete_vault_credential` 以同样的方式接收 Vault ID、credential ID 和该 credential 的 `revision`。
 
 **删除 Session。** 见 [Session 操作](./session-operations.md#delete-a-session)。
-删除不会撤销 binding：仍然存在的派生 Session 会保留继承的凭据，直到你撤销根 Session 的 binding。
+删除 `shared` Session 不会撤销它的 binding：它派生的 Session 会保留继承的凭据，直到你撤销根 Session 的 binding。删除 `session` Session 会一并删除它派生的 Session。
 
 撤销不具有追溯效力。在撤销、归档或删除提交之前已被受理的调用，仍可能完成。
 

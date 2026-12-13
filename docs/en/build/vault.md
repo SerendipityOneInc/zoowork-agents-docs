@@ -399,8 +399,9 @@ the parent's. You do not enable this per Session, and you cannot turn it off per
   model and creates no child Session.
 - Revoking the root Session's binding also ends the children's credentials. Revoking a child's
   binding does not affect the parent.
-- Deleting a Session does not revoke its binding. To stop a whole tree, revoke the root
-  Session's binding.
+- Deleting a `shared` Session does not revoke its binding: Sessions it spawned keep their
+  inherited credentials until you revoke the root Session's binding. Deleting a `session`
+  Session also deletes the Sessions it spawned.
 
 ### Schedules {#schedules}
 
@@ -420,8 +421,9 @@ constraints, webhooks, and the pause rules are in
 ::: warning An Agent that serves several users has `cron` by default
 In a Session with one user's credentials, the Agent can use `cron` to create unattended
 Schedules that keep using those credentials. If that is not intended, add `cron` to `deny` in
-the Agent's `resource.tool_policy`; see
-[Schedules with Vault credentials](./schedules.md#vault-credentials).
+the Agent's `resource.tool_policy`, and delete the Schedules the Agent already created: a GET
+of one Schedule shows them with `origin: "agent"`. Denying `cron` does not stop existing ones.
+See [Schedules with Vault credentials](./schedules.md#vault-credentials).
 :::
 
 ## Owner credentials are not isolated {#owner-credentials}
@@ -631,8 +633,9 @@ curl -sS --fail-with-body --request DELETE "$ZOOWORK_BASE_URL/vaults/$VAULT_ID" 
 the credential's `revision` in the same way.
 
 **Delete the Session.** See [Session operations](./session-operations.md#delete-a-session).
-Deleting does not revoke the binding: a spawned Session that remains keeps its inherited
-credentials until you revoke the root Session's binding.
+Deleting a `shared` Session does not revoke its binding: Sessions it spawned keep their
+inherited credentials until you revoke the root Session's binding. Deleting a `session` Session
+also deletes the Sessions it spawned.
 
 Revocation is not retroactive. A call admitted before the revoke, archive, or delete committed
 can still complete.

@@ -301,9 +301,9 @@ Available in production since 2026-12-13. A Schedule can run work with a user's
 
 None of these has a conversation to announce to, so `delivery.mode` must be `none`. Learn
 about firings from [webhooks](./webhooks.md): `schedule.dispatched` carries the `session_id` of
-the Session that runs the firing, and `run.*` events follow its run. Each entry of the
-[runs list](#inspect-and-trigger-once) also has `session_id`. Read the Session through the
-Sessions API.
+the Session that runs the firing, and `run.*` events follow its run. Entries of the
+[runs list](#inspect-and-trigger-once) carry `session_id` when the firing reached a Session; a
+skipped firing has none. Read the Session through the Sessions API.
 
 ::: warning Decide whether an Agent that serves several users keeps `cron`
 `cron` is provided by default, and only the Agent's `tool_policy` decides whether the Agent can
@@ -318,6 +318,10 @@ prevent this, deny `cron` in the Agent's
 
 If the policy already has `deny`, add `cron` to it. An update replaces the whole policy, so
 send the rest of it too. The Agent then cannot create Schedules in any Session.
+
+Denying `cron` does not pause or delete Schedules the Agent already created; they keep firing
+with the credentials of the Session that created them. List the Agent's Schedules, GET each
+one, and delete those with `origin: "agent"`. List items do not include `origin`.
 :::
 
 ### Wake a Session with credentials {#wake-a-session-with-credentials}
@@ -392,9 +396,13 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 
 Shape rules, checked on create and PUT:
 
-- `isolation` must be `session`. `isolation: "shared"`, an empty `vault_ids`, or
-  `vault_binding_options.expires_at` returns `400 invalid_vault_request`. Omitting `isolation`
-  returns `400 isolation_required`, and an unknown value `400 invalid_request`.
+- `isolation` must be `session`. `isolation: "shared"`, `isolation: "session"` without a
+  non-empty `vault_ids`, or `vault_binding_options.expires_at` returns
+  `400 invalid_vault_request`. A non-empty `vault_ids` without `isolation` returns
+  `400 isolation_required`, and an unknown `isolation` value `400 invalid_request`.
+- Unlike Session creation, `vault_ids: []` or `null` with no other Vault field is ignored on
+  create, and the Schedule is created without credentials. Always send
+  `isolation: "session"` with a grant.
 - `sessionTarget` must be `isolated` or omitted, and `delivery.mode` must be `none`. `command`
   payloads and `wakeMode: "next-heartbeat"` are refused.
 - The Schedule has exactly one time rule: one cron expression, one `every` interval, or one `at`
@@ -405,8 +413,9 @@ Shape rules, checked on create and PUT:
 - Only your application can declare a grant. The Agent's `cron` tool cannot.
 
 Create and enable check the grant as Session creation does: a Vault the Agent cannot see
-returns `404`, an archived Vault `409 vault_archived`, and a missing or ambiguous credential
-`409`. Every firing checks it again. Other behavior:
+returns `404`, an archived Vault `409 vault_archived`, a missing or ambiguous credential
+`409`, and a `credential_bindings` selection that does not match `403 binding_denied`. Every
+firing checks it again. Other behavior:
 
 - The binding of each Session a firing creates expires 24 hours after the firing and cannot be
   extended.
@@ -454,7 +463,9 @@ its own work. This needs no change to the Agent: every Agent that keeps `cron` h
 ### Paused by the platform {#paused-by-the-platform}
 
 When a firing finds its credentials unusable, it starts no turn and creates no Session, the
-run is recorded as `skipped`, and the Schedule is paused. Read responses then have
+run is recorded as `skipped`, and the Schedule is paused. A Schedule created with
+`deleteAfterRun: true` is deleted instead, and you receive `schedule.deleted` rather than
+`schedule.paused`. Read responses of a paused Schedule have
 `enabled: false` and `pauseReason`. The `schedule.paused` webhook carries the same value as
 `data.pause_reason`.
 
@@ -464,8 +475,15 @@ run is recorded as `skipped`, and the Schedule is paused. Read responses then ha
 | `vault_grant_vault_not_found`, `vault_grant_vault_archived`, `vault_grant_credential_missing`, `vault_grant_credential_ambiguous`, `vault_grant_binding_denied`, and other `vault_grant_*` values | The Schedule's grant can no longer create a Session, for example because the Vault was deleted or archived. |
 | `origin_session_deleted` | The Session where the Agent created the Schedule with `cron` was deleted. |
 
-Treat an unknown `pauseReason` as paused by the platform. Revocation and expiry cannot be
-undone: delete a Schedule paused for them, and create a new Schedule for a new Session.
+Treat an unknown `pauseReason` as paused by the platform. Before you enable such a Schedule
+again:
+
+- `vault_binding_revoked` / `vault_binding_expired`: revocation and expiry cannot be undone, and
+  enabling returns `409` with the same code. Delete the Schedule and create a new one for a new
+  Session.
+- `origin_session_deleted`: enabling is accepted, but the next firing pauses the Schedule again.
+  Delete it.
+- `vault_grant_*`: fix the Vault or credential, then enable it; enabling checks the grant again.
 Transient failures, such as a timeout, fail only that firing and do not pause the Schedule.
 While the Agent is stopped or deleted, firings are skipped with `reason: "runtime_stopped"` as
 for any Schedule, and the Schedule is not paused.

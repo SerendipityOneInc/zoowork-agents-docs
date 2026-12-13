@@ -2,7 +2,7 @@
 title: 错误处理
 description: 处理 ZooworkError、选择安全的重试方式，并正确使用幂等键。
 source: /en/reference/errors
-source_hash: aa25c5d1e7a8ce456f6b99ba13580afcec47024ddcbffacc7110a36b009f20ac
+source_hash: 31c9955c27d6b4284c7c1b24c2ee4b43cfbf6c717d571180e2d8f970c14e316b
 ---
 
 # 错误与重试
@@ -241,7 +241,7 @@ Vault 路由返回 `{ "code": "vault.…", "detail": … }`；`type` 保存同�
 
 **Schedule 路由**
 
-创建、更新或启用[带 Vault 凭据的 Schedule](../build/schedules.md#vault-credentials) 时可能返回下列错误。`type` 中是这里列出的 runtime 写法。同时保留按 `status` 处理的兜底分支。
+创建、更新或启用[带 Vault 凭据的 Schedule](../build/schedules.md#vault-credentials) 时可能返回下列错误。`type` 中是这里列出的 runtime 写法。对于 `vault_binding_revoked` 和 `vault_binding_expired`，响应体还带 `code`，值为 `vault.binding_revoked` / `vault.binding_expired`，与 Session 路由相同，因此 `vaultSessionErrorCode()` / `vault_session_error_code()` 能匹配它们。其他错误码以 `{ "error": { "type", "message" } }` 返回，不带 `code`。同时保留按 `status` 处理的兜底分支。
 
 | `type` | HTTP | 原因 | 怎么处理 |
 |---|---:|---|---|
@@ -251,7 +251,7 @@ Vault 路由返回 `{ "code": "vault.…", "detail": … }`；`type` 保存同�
 | `invalid_vault_request` | 400 | 授权使用了 `isolation: "shared"`、空的 `vault_ids` 或 `vault_binding_options.expires_at`；或 PUT 去掉授权，或给创建时没有授权的 Schedule 加上授权。 | 修正请求，或删除 Schedule 后重新创建。 |
 | `isolation_required` | 400 | 给了 `vault_ids` 但没有 `isolation`。 | 发送 `isolation: "session"`。 |
 
-授权按创建 Session 的规则检查，所以 Agent 看不到的 Vault 返回 `404`，凭据缺失或不唯一返回 `409`。
+授权按创建 Session 的规则检查，所以 Agent 看不到的 Vault 返回 `404`，凭据缺失或不唯一返回 `409`，`credential_bindings` 中不匹配的选择返回 `403 binding_denied`。
 
 run 内部失败的 MCP 调用不是 HTTP 错误。它在事件流中以 `agent.error` 出现，带 `kind: "mcp_authentication_failed"` 或 `"mcp_connection_failed"`、Server 名称和 `reason`；检查 credential 的 `health` 和 binding。
 

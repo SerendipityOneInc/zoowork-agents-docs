@@ -2,7 +2,7 @@
 title: Schedules
 description: 定时运行 Agent（包括使用 Vault 凭据）、覆盖 thinking 档位、检查执行记录并评价结果。
 source: /en/build/schedules
-source_hash: 3651340703248ee315b25e714223fae2202a25dc71e356d09908d00dbbb59910
+source_hash: d7288bd34898bb48c1b06ee22afbbcb7943460b770dc9283be69e94783e182f9
 ---
 
 # Schedules
@@ -238,7 +238,7 @@ GET 单个 Schedule 时，归属在 `originMetadata.usageAttribution` 中返回�
 | [给 Schedule 授予凭据](#grant-credentials-to-a-schedule) | 你的应用 | 新建一个 `session` Session，挂一条新的 binding。 |
 | [API Session 里的 `cron`](#cron-in-api-sessions) | Agent，用它的 `cron` 工具 | 在当前 Session 里运行，或新建一个继承其凭据的 Session。 |
 
-这三种都没有可以通知的对话，所以 `delivery.mode` 必须是 `none`。通过 [webhooks](./webhooks.md) 了解触发：`schedule.dispatched` 带执行这次触发的 Session 的 `session_id`，`run.*` 事件跟踪它的 run。[运行列表](#inspect-and-trigger-once)的每一项也带 `session_id`。再通过 Sessions API 读取该 Session。
+这三种都没有可以通知的对话，所以 `delivery.mode` 必须是 `none`。通过 [webhooks](./webhooks.md) 了解触发：`schedule.dispatched` 带执行这次触发的 Session 的 `session_id`，`run.*` 事件跟踪它的 run。触发到达某个 Session 时，[运行列表](#inspect-and-trigger-once)中的对应项带 `session_id`；被跳过的触发没有。再通过 Sessions API 读取该 Session。
 
 ::: warning Agent 服务多个用户时，先决定它是否保留 `cron`
 `cron` 默认提供，Agent 能否给自己安排工作只由它的 `tool_policy` 决定，没有按 Session 的开关。在带某个终端用户凭据的 Session 中，Agent 可以创建无人值守、继续使用这些凭据的 Schedule。要阻止这一点，在 Agent 的 [`resource.tool_policy`](./tools.md#用-tool-policy-收窄工具集) 中禁用 `cron`：
@@ -248,6 +248,8 @@ GET 单个 Schedule 时，归属在 `originMetadata.usageAttribution` 中返回�
 ```
 
 策略中已有 `deny` 时，把 `cron` 加进去。更新会替换整个策略，所以其余部分也要一起发送。之后这个 Agent 在任何 Session 中都不能创建 Schedule。
+
+禁用 `cron` 不会暂停或删除 Agent 已经创建的 Schedule，它们会继续使用创建它们的 Session 的凭据触发。列出 Agent 的 Schedule，逐个 GET，删除其中 `origin: "agent"` 的。列表项不带 `origin`。
 :::
 
 ### 唤醒带凭据的 Session {#wake-a-session-with-credentials}
@@ -311,13 +313,14 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 
 创建和 PUT 时检查的形状规则：
 
-- `isolation` 必须是 `session`。`isolation: "shared"`、空的 `vault_ids` 或 `vault_binding_options.expires_at` 返回 `400 invalid_vault_request`。省略 `isolation` 返回 `400 isolation_required`，无法识别的值返回 `400 invalid_request`。
+- `isolation` 必须是 `session`。`isolation: "shared"`、`isolation: "session"` 但没有非空的 `vault_ids`，或 `vault_binding_options.expires_at`，返回 `400 invalid_vault_request`。给了非空 `vault_ids` 但没有 `isolation` 返回 `400 isolation_required`，无法识别的 `isolation` 值返回 `400 invalid_request`。
+- 与创建 Session 不同，创建 Schedule 时只给 `vault_ids: []` 或 `null`、没有其他 Vault 字段，会被忽略，Schedule 按不带凭据的普通 Schedule 创建。声明授权时始终发送 `isolation: "session"`。
 - `sessionTarget` 必须是 `isolated` 或省略，`delivery.mode` 必须是 `none`。不接受 `command` payload 和 `wakeMode: "next-heartbeat"`。
 - Schedule 只能有一条时间规则：一个 cron 表达式、一个 `every` 间隔或一个 `at` 时间点，相邻两次触发至少间隔 5 分钟。
 - 在创建时声明授权。不带授权字段的 PUT 保留已存储的授权，带授权字段的 PUT 整体替换它。PUT 不能去掉授权，也不能给创建时没有授权的 Schedule 加上授权，否则返回 `400 invalid_vault_request`。这种情况下删除 Schedule。
 - 只有你的应用能声明授权，Agent 的 `cron` 工具不能。
 
-创建和启用时按创建 Session 的规则检查授权：Agent 看不到的 Vault 返回 `404`，已归档的 Vault 返回 `409 vault_archived`，凭据缺失或不唯一返回 `409`。每次触发时会再检查一次。其他行为：
+创建和启用时按创建 Session 的规则检查授权：Agent 看不到的 Vault 返回 `404`，已归档的 Vault 返回 `409 vault_archived`，凭据缺失或不唯一返回 `409`，`credential_bindings` 中不匹配的选择返回 `403 binding_denied`。每次触发时会再检查一次。其他行为：
 
 - 每次触发新建的 Session，其 binding 在触发后 24 小时到期，不能延长。
 - 撤销其中某个 Session 的 binding 只影响那个 Session，下一次触发照常新建 Session。要停止 Schedule，暂停或删除它，或者归档它使用的 Vault。
@@ -350,7 +353,7 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 
 ### 被平台暂停 {#paused-by-the-platform}
 
-触发时发现凭据不可用，就不执行 turn、不新建 Session，这次 run 记为 `skipped`，Schedule 被暂停。之后的读取响应带 `enabled: false` 和 `pauseReason`。`schedule.paused` webhook 在 `data.pause_reason` 中带同一个值。
+触发时发现凭据不可用，就不执行 turn、不新建 Session，这次 run 记为 `skipped`，Schedule 被暂停。以 `deleteAfterRun: true` 创建的 Schedule 则会被删除，你收到的是 `schedule.deleted` 而不是 `schedule.paused`。被暂停的 Schedule，其读取响应带 `enabled: false` 和 `pauseReason`。`schedule.paused` webhook 在 `data.pause_reason` 中带同一个值。
 
 | `pauseReason` | 原因 |
 |---|---|
@@ -358,7 +361,13 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 | `vault_grant_vault_not_found`、`vault_grant_vault_archived`、`vault_grant_credential_missing`、`vault_grant_credential_ambiguous`、`vault_grant_binding_denied` 及其他 `vault_grant_*` 值 | Schedule 的授权无法再创建 Session，例如 Vault 已被删除或归档。 |
 | `origin_session_deleted` | Agent 用 `cron` 创建该 Schedule 时所在的 Session 被删除。 |
 
-遇到无法识别的 `pauseReason`，按被平台暂停处理。撤销和过期都不能恢复：删除因此暂停的 Schedule，为新的 Session 创建新的 Schedule。超时这类瞬时错误只让这一次触发失败，不暂停 Schedule。Agent 已停止或已删除时，触发和其他 Schedule 一样以 `reason: "runtime_stopped"` 跳过，Schedule 不会被暂停。
+遇到无法识别的 `pauseReason`，按被平台暂停处理。重新启用之前：
+
+- `vault_binding_revoked` / `vault_binding_expired`：撤销和过期都不能恢复，启用会返回同一错误码的 `409`。删除这个 Schedule，为新的 Session 创建新的 Schedule。
+- `origin_session_deleted`：启用会被接受，但下一次触发会再次暂停它。请删除它。
+- `vault_grant_*`：修好 Vault 或 credential 后再启用；启用时会重新检查授权。
+
+超时这类瞬时错误只让这一次触发失败，不暂停 Schedule。Agent 已停止或已删除时，触发和其他 Schedule 一样以 `reason: "runtime_stopped"` 跳过，Schedule 不会被暂停。
 
 ## 覆盖 thinking 档位 {#override-the-thinking-level}
 
