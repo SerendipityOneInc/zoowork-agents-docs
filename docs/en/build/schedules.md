@@ -115,10 +115,17 @@ deleted, and paused when the target is only archived. `isolated` Schedules are n
 
 - The Schedule stops at its next firing, not when the Session is archived or deleted.
 - Creating an enabled Schedule for an archived or deleted Session, or enabling a disabled one,
-  returns `403 session_access_denied`. The API has no operation that unarchives or restores a
-  Session, so such a Schedule cannot run again; delete it.
-- An edit of a Schedule that is still enabled, such as a new name or cadence, is accepted, and
-  its next firing pauses it.
+  returns `403 session_access_denied`; for a Schedule the Agent created with `cron` in a
+  Session that has since been deleted, enabling returns `409 origin_session_deleted` instead.
+  The API has no operation that unarchives or restores a Session, so such a Schedule cannot run
+  again; delete it.
+- Other updates, such as a new name or cadence or `enabled: false`, are accepted before and
+  after the pause, and a Schedule that is still enabled pauses at its next firing. This also
+  holds for a Schedule the Agent created with `cron` in a Session with Vault credentials or
+  isolation. The exception is a Schedule your application created to
+  [wake a Session with credentials](#wake-a-session-with-credentials): once that Session is
+  archived or deleted, every update returns `403 session_access_denied`, and you can only
+  delete the Schedule.
 
 The `isolated` target is not Session isolation. The Session it creates separates
 conversation history only and uses the Agent's workspace and memory. See
@@ -368,7 +375,9 @@ is busy, the firing waits behind the current turn.
   paused, as described in
   [When the target Session is archived or deleted](#target-session-archived-or-deleted). When
   the binding is also revoked or expired, `pauseReason` is `target_session_deleted` for a
-  deleted Session and the binding's reason for an archived one.
+  deleted Session and the binding's reason for an archived one. From then on every update of
+  the Schedule, including a new name or `enabled: false`, returns
+  `403 session_access_denied`; delete it.
 
 ### Grant credentials to a Schedule {#grant-credentials-to-a-schedule}
 
@@ -482,9 +491,13 @@ its own work. This needs no change to the Agent: every Agent that keeps `cron` h
   `isolated`, whether or not the Session has Vault credentials or isolation. Another Session
   returns `403 session_access_denied`, also for a Schedule created disabled. To schedule work in
   another Session, send that Session a message and let the Agent create the Schedule there.
-- A Schedule that already targets another Session is not delivered: each firing is recorded as
-  a failed run with `schedule.dispatch_failed`, and the Schedule is not paused. Pause or delete
-  it; enabling it again returns `403 session_access_denied`.
+- A Schedule that already targets another Session is not delivered. While the other Session is
+  neither archived nor deleted and this Session is not deleted, each firing is recorded as a
+  failed run with `schedule.dispatch_failed`, and the Schedule is not paused. Once one of those
+  happens, the next firing pauses or deletes it as described in
+  [When the target Session is archived or deleted](#target-session-archived-or-deleted) and in
+  the last item of this list. Pause or delete it; enabling it again returns
+  `403 session_access_denied`, or `409 origin_session_deleted` once this Session is deleted.
 - In a Session with Vault credentials or `isolation: "session"`, an `isolated` Schedule creates
   a new Session per firing. With credentials, its binding derives from the current Session's
   root binding, with the same credentials and expiry. With isolation, it joins the current
@@ -532,8 +545,9 @@ again:
   Session.
 - `origin_session_deleted`: enabling returns `409 origin_session_deleted`. Delete the Schedule.
 - `target_session_archived` / `target_session_deleted`: enabling returns
-  `403 session_access_denied`, and the API cannot unarchive or restore the Session. Delete the
-  Schedule.
+  `403 session_access_denied`, or `409 origin_session_deleted` when the Agent created the
+  Schedule with `cron` in a Session that has since been deleted. The API cannot unarchive or
+  restore the Session. Delete the Schedule.
 - `vault_grant_*`: fix the Vault or credential, then enable it; enabling checks the grant again.
 
 If the single `at` time of a paused Schedule has passed, enabling it does not run it, and the
