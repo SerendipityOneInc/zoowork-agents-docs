@@ -282,6 +282,23 @@ which accepts both spellings and returns the dotted code. `code` is set by TypeS
 | `vault.rate_limited` | 429 | Too many Vault requests. Honor `Retry-After` when present. |
 | `vault.invalid_response` | 502 | Vault returned a response the gateway could not use. |
 
+**Schedule routes**
+
+Creating, updating, or enabling a
+[Schedule with Vault credentials](../build/schedules.md#vault-credentials) can return these.
+`type` holds the code in the runtime spelling shown here. Keep a `status` fallback.
+
+| `type` | HTTP | Cause | What to do |
+|---|---:|---|---|
+| `session_access_denied` | 403 | `sessionTarget` names a Session the Schedule cannot use: one that is deleted or archived, started by `sessions_spawn`, inside another Session's isolation tree, or not of this Agent. | Target a Session your application created with Vault fields, or put a grant on the Schedule. |
+| `vault_binding_revoked` / `vault_binding_expired` | 409 | The woken Session's binding is revoked or expired. | Create a new Session and a new Schedule for it. |
+| `vault_archived` | 409 | The grant names an archived Vault. | Use an active Vault. |
+| `invalid_vault_request` | 400 | A grant with `isolation: "shared"`, an empty `vault_ids`, or `vault_binding_options.expires_at`, or a PUT that removes the grant or adds one to a Schedule created without it. | Fix the request, or delete the Schedule and create a new one. |
+| `isolation_required` | 400 | `vault_ids` without `isolation`. | Send `isolation: "session"`. |
+
+A grant is checked as Session creation is, so a Vault the Agent cannot see returns `404`, and a
+missing or ambiguous credential returns `409`.
+
 A failed MCP call inside a run is not an HTTP error. It appears in the event stream as
 `agent.error` with `kind: "mcp_authentication_failed"` or `"mcp_connection_failed"`, the server
 name, and a `reason`; check the credential's `health` and the binding.

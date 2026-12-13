@@ -122,9 +122,10 @@ Sessions use:
 |---|---|
 | `exec` | Runs commands in the sandbox. The default sandbox has unrestricted outbound network access, and denying the web tools does not restrict `exec`. |
 | `web_fetch`, `web_search`, `web_image_search` | Bring web content into the Agent's context through platform services. |
-| `cron` | Lets the Agent create, change, and trigger its own schedules, when the deployment provides it. |
+| `cron` | Lets the Agent create, change, and trigger its own schedules. It is provided by default, also in Sessions created through the API. In a Session with Vault credentials, the schedules it creates keep using those credentials. |
 
-Deny `cron` unless your product needs the Agent to manage its own schedules. Every PUT that includes `tool_policy` replaces the whole policy,
+Deny `cron` unless your product needs the Agent to manage its own schedules; see
+[Schedules with Vault credentials](../build/schedules.md#vault-credentials). Every PUT that includes `tool_policy` replaces the whole policy,
 so read and merge the current policy before you update it.
 
 See [Tools](../build/tools.md#narrowing-the-tool-set-with-tool-policy) and

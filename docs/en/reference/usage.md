@@ -23,6 +23,9 @@ Use `getUsage()` / `get_usage()` or HTTP for Usage queries.
 
 A Platform key can read only usage attributed to that key. Omit `api_key_id` to query that scope. Passing another key's ID is rejected. Organization administrators use Platform's Usage page for organization-wide usage, including shared sandbox costs; an API key does not inherit that UI access.
 
+Usage from a Schedule's firings is attributed to the key that created the Schedule; see
+[Schedules](../build/schedules.md#usage-attribution).
+
 ## Amounts and account balance
 
 Usage reports spend as `amount`, a decimal string in USD, on `totals`, on each group, and on

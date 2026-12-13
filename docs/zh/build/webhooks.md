@@ -2,7 +2,7 @@
 title: Webhooks
 description: 注册 webhook receiver，验证签名事件，检查并重试投递。
 source: /en/build/webhooks
-source_hash: c0c4fbafae3f3e8c67165b3a25039d519a99a79b7dbcb7be6dc7b58e9af64103
+source_hash: b902189b88c3810d5956c09aad07fd35fd326e072a788f092e015f965c418f16
 ---
 
 # 订阅 Webhooks
@@ -26,6 +26,8 @@ API key 所访问的服务需要启用 Webhooks。接口不可用时，请求可
 | `outcome.evaluated` | [定时结果](./schedules.md#evaluate-a-scheduled-result)的评价。 |
 | `schedule.created`、`schedule.updated`、`schedule.paused`、`schedule.resumed`、`schedule.deleted` | Schedule 配置生命周期。 |
 | `schedule.dispatched`、`schedule.dispatch_failed`、`schedule.skipped`、`schedule.finished` | 定时执行进度。派发与 Agent 工作完成是不同阶段。 |
+
+`schedule.*` 事件在 `data` 中带公共 `schedule_id`。`schedule.dispatched` 还带 `dispatch_mode`，已知时也带执行这次触发的 Session 的 `session_id`。平台暂停 Schedule 时（例如 Vault binding 被撤销后），`schedule.paused` 带 `pause_reason`；读取响应中同一字段写作 `pauseReason`。见[被平台暂停](./schedules.md#paused-by-the-platform)。
 
 `webhook.test` 只用于诊断；test 操作对一个 receiver 产生该事件，不能放进 `event_types`。Agent、Environment、vault、memory-store 生命周期通知不属于这份词表。
 

@@ -30,6 +30,12 @@ order; they do not replace the durable session event log.
 | `schedule.created`, `schedule.updated`, `schedule.paused`, `schedule.resumed`, `schedule.deleted` | Schedule configuration lifecycle. |
 | `schedule.dispatched`, `schedule.dispatch_failed`, `schedule.skipped`, `schedule.finished` | Scheduled execution progress. Dispatch and completed Agent work are different stages. |
 
+`schedule.*` events carry the public `schedule_id` in `data`. `schedule.dispatched` also has
+`dispatch_mode` and, when known, the `session_id` of the Session that runs the firing.
+`schedule.paused` has `pause_reason` when the platform paused the Schedule, for example after
+a Vault binding was revoked; read responses spell the same field `pauseReason`. See
+[Paused by the platform](./schedules.md#paused-by-the-platform).
+
 `webhook.test` is diagnostic: the test operation produces it for one receiver. It cannot be
 included in `event_types`. Agent, Environment, vault, and memory-store lifecycle notifications
 are not part of this catalog.

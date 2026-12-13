@@ -1,8 +1,8 @@
 ---
 title: Schedules
-description: 定时运行 Agent、覆盖 thinking 档位、检查执行记录并评价结果。
+description: 定时运行 Agent（包括使用 Vault 凭据）、覆盖 thinking 档位、检查执行记录并评价结果。
 source: /en/build/schedules
-source_hash: e7027f00df7f1cba13f9951e1289c5386b1f2aa68d8c0e7fefc1df3d63a5db69
+source_hash: 3651340703248ee315b25e714223fae2202a25dc71e356d09908d00dbbb59910
 ---
 
 # Schedules
@@ -78,7 +78,7 @@ curl "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules" \
 
 ### 选择对话 {#choose-the-conversation}
 
-`sessionTarget: "session:<session_id>"` 指向该 Agent 已有的 session。创建后不能修改 `sessionTarget`。需要改变对话目标时，创建另一个 schedule。
+`sessionTarget: "session:<session_id>"` 指向该 Agent 已有的 session。创建后不能修改 `sessionTarget`。需要改变对话目标时，创建另一个 schedule。目标 Session 带有 Vault 凭据时另有规则，见[带 Vault 凭据的 Schedule](#vault-credentials)。
 
 `isolated` target 不是 Session 隔离。它创建的 Session 只分开保存对话历史，仍使用 Agent 的 workspace 和 Memory。文件和记忆隔离见[每用户一个 Agent](./per-user-agents.md)。
 
@@ -168,7 +168,7 @@ curl -X PUT "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules/$SCHEDULE_ID" \
 
 :::
 
-用相同 update 传 `enabled:false`，暂停后续执行，包括手动触发。暂停不会取消已经派发的工作；同时需要停止当前 run 时，使用 [session interrupt](./events.md#user-interrupt)。
+用相同 update 传 `enabled:false`，暂停后续执行，包括手动触发。暂停不会取消已经派发的工作；同时需要停止当前 run 时，使用 [session interrupt](./events.md#user-interrupt)。Vault 凭据不再可用时，平台也会暂停 Schedule，见[被平台暂停](#paused-by-the-platform)。
 
 不再需要时删除 schedule：
 
@@ -200,6 +200,165 @@ curl -X DELETE "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules/$SCHEDULE_ID" \
 管理 HTTP API 也识别 `systemEvent` 和 `command` payload。它们是不同执行方式，不是填写 `agentTurn` message 的另两种写法。Agent 自己创建的 schedule 有更窄规则，不能把这些限制套在所有 API 请求上，也不能假设 runtime scheduling tool 与公共 SDK 的选项完全相同。
 
 公共 Session API 没有花费上限或提高 budget 恢复的 contract。[Usage](../reference/usage.md) 用于观察消耗；设置 timeout 或暂停 schedule 不会撤销已经产生的消耗。
+
+### 用量归属 {#usage-attribution}
+
+每次触发的用量归到创建这个 Schedule 的 API key：调用创建接口的 key；Agent 用 `cron` 建的 Schedule，归到 Agent 建它的那一轮所属的 key。那一轮不来自 API key 时，用量不归到任何 key。无论哪种情况，付费方都是 Agent 所属的组织。
+
+- 之后用别的 key 更新，不改变归属。
+- 创建它的 key 被吊销后，之后的触发仍带着这个 key 的 ID。
+- 只对 2026-12-13 起创建的 Schedule 生效。之前创建的 Schedule，其触发不归到任何 key。
+
+GET 单个 Schedule 时，归属在 `originMetadata.usageAttribution` 中返回；列表项不带它。`apiKeyId` 是 key 的 ID，不是密钥本身。
+
+```json
+{
+  "schedule_id": "daily-digest",
+  "originMetadata": {
+    "kind": "management",
+    "usageAttribution": {
+      "source": "managed_api",
+      "apiKeyId": "…",
+      "actorUid": "…",
+      "orgId": "…"
+    }
+  }
+}
+```
+
+示例省略了响应中的其他字段。
+
+## 带 Vault 凭据的 Schedule {#vault-credentials}
+
+2026-12-13 起在 production 可用。Schedule 可以用三种方式使用用户的 [Vault](./vault.md) 凭据执行工作：
+
+| 方式 | 谁创建 | 每次触发 |
+|---|---|---|
+| [唤醒带凭据的 Session](#wake-a-session-with-credentials) | 你的应用 | 给那个 Session 加一轮，使用它自己的 binding。 |
+| [给 Schedule 授予凭据](#grant-credentials-to-a-schedule) | 你的应用 | 新建一个 `session` Session，挂一条新的 binding。 |
+| [API Session 里的 `cron`](#cron-in-api-sessions) | Agent，用它的 `cron` 工具 | 在当前 Session 里运行，或新建一个继承其凭据的 Session。 |
+
+这三种都没有可以通知的对话，所以 `delivery.mode` 必须是 `none`。通过 [webhooks](./webhooks.md) 了解触发：`schedule.dispatched` 带执行这次触发的 Session 的 `session_id`，`run.*` 事件跟踪它的 run。[运行列表](#inspect-and-trigger-once)的每一项也带 `session_id`。再通过 Sessions API 读取该 Session。
+
+::: warning Agent 服务多个用户时，先决定它是否保留 `cron`
+`cron` 默认提供，Agent 能否给自己安排工作只由它的 `tool_policy` 决定，没有按 Session 的开关。在带某个终端用户凭据的 Session 中，Agent 可以创建无人值守、继续使用这些凭据的 Schedule。要阻止这一点，在 Agent 的 [`resource.tool_policy`](./tools.md#用-tool-policy-收窄工具集) 中禁用 `cron`：
+
+```json
+{"deny":["cron"]}
+```
+
+策略中已有 `deny` 时，把 `cron` 加进去。更新会替换整个策略，所以其余部分也要一起发送。之后这个 Agent 在任何 Session 中都不能创建 Schedule。
+:::
+
+### 唤醒带凭据的 Session {#wake-a-session-with-credentials}
+
+把 `sessionTarget: "session:<session_id>"` 指向同一 Agent 中带 Vault 凭据的 Session。每次触发给那个 Session 加一轮，使用它自己的 binding。Session 忙时，触发排在当前 turn 之后。
+
+- 目标不能已删除或已归档，并且必须持有自己的 binding：由 `sessions_spawn` 启动的 Session，或位于其他 Session 隔离树中的 Session，都不符合。否则创建返回 `403 session_access_denied`。
+- `delivery.mode` 必须是 `none`，不接受 `wakeMode: "next-heartbeat"`。两者都返回 `400`。
+- 创建或启用 Schedule 时 binding 已撤销或过期，请求返回 `409 vault_binding_revoked` 或 `409 vault_binding_expired`。
+- 只有你的应用能创建这种 Schedule。Agent 的 `cron` 工具不能以另一个带凭据的 Session 为目标。
+- 目标之后被删除或归档时，Schedule 保留，之后的触发记为失败的 run。
+
+### 给 Schedule 授予凭据 {#grant-credentials-to-a-schedule}
+
+随 Schedule 一起发送[创建 Session](./vault.md#start-a-session-with-the-vault) 时的 Vault 字段：`isolation`、`vault_ids`，以及可选的 `credential_bindings` 和 `external_user_ref`。每次触发新建一个 `session` Session，挂一条新的 binding，并在其中执行一轮。SDK 把这些字段作为 Schedule 输入的普通字段原样传递。
+
+::: code-group
+
+```ts [TypeScript]
+await client.createSchedule(agentId, {
+  schedule_id: `daily-sync-${user.id}`,
+  schedule: { kind: 'cron', expr: '0 9 * * *', tz: 'Asia/Shanghai' },
+  payload: { kind: 'agentTurn', message: 'Sync open tickets.' },
+  sessionTarget: 'isolated',
+  delivery: { mode: 'none' },
+  isolation: 'session',
+  vault_ids: [vaultId],
+  external_user_ref: user.id,
+  enabled: true,
+})
+```
+
+```python [Python]
+await client.create_schedule(agent_id, {
+    "schedule_id": f"daily-sync-{user_id}",
+    "schedule": {"kind": "cron", "expr": "0 9 * * *", "tz": "Asia/Shanghai"},
+    "payload": {"kind": "agentTurn", "message": "Sync open tickets."},
+    "sessionTarget": "isolated",
+    "delivery": {"mode": "none"},
+    "isolation": "session",
+    "vault_ids": [vault_id],
+    "external_user_ref": user_id,
+    "enabled": True,
+})
+```
+
+```bash [curl]
+jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
+  '{schedule_id:("daily-sync-" + $user),
+    schedule:{kind:"cron", expr:"0 9 * * *", tz:"Asia/Shanghai"},
+    payload:{kind:"agentTurn", message:"Sync open tickets."},
+    sessionTarget:"isolated", delivery:{mode:"none"},
+    isolation:"session", vault_ids:[$vault], external_user_ref:$user, enabled:true}' |
+  curl -sS --fail-with-body "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules" \
+    -H "Authorization: Bearer $ZOOWORK_API_KEY" \
+    -H 'Content-Type: application/json' \
+    --data-binary @-
+```
+
+:::
+
+创建和 PUT 时检查的形状规则：
+
+- `isolation` 必须是 `session`。`isolation: "shared"`、空的 `vault_ids` 或 `vault_binding_options.expires_at` 返回 `400 invalid_vault_request`。省略 `isolation` 返回 `400 isolation_required`，无法识别的值返回 `400 invalid_request`。
+- `sessionTarget` 必须是 `isolated` 或省略，`delivery.mode` 必须是 `none`。不接受 `command` payload 和 `wakeMode: "next-heartbeat"`。
+- Schedule 只能有一条时间规则：一个 cron 表达式、一个 `every` 间隔或一个 `at` 时间点，相邻两次触发至少间隔 5 分钟。
+- 在创建时声明授权。不带授权字段的 PUT 保留已存储的授权，带授权字段的 PUT 整体替换它。PUT 不能去掉授权，也不能给创建时没有授权的 Schedule 加上授权，否则返回 `400 invalid_vault_request`。这种情况下删除 Schedule。
+- 只有你的应用能声明授权，Agent 的 `cron` 工具不能。
+
+创建和启用时按创建 Session 的规则检查授权：Agent 看不到的 Vault 返回 `404`，已归档的 Vault 返回 `409 vault_archived`，凭据缺失或不唯一返回 `409`。每次触发时会再检查一次。其他行为：
+
+- 每次触发新建的 Session，其 binding 在触发后 24 小时到期，不能延长。
+- 撤销其中某个 Session 的 binding 只影响那个 Session，下一次触发照常新建 Session。要停止 Schedule，暂停或删除它，或者归档它使用的 Vault。
+- 触发新建的 Session 不会自动删除，需要你自己删除。
+
+管理端读取（GET 和列表）以 `vaultGrant` 返回已存储的授权：
+
+```json
+{
+  "vaultGrant": {
+    "isolation": "session",
+    "vault_ids": ["vlt_…"],
+    "credential_bindings": [],
+    "external_user_ref": "user-42"
+  }
+}
+```
+
+`credential_bindings` 的每一项是 `{ "server_name", "credential_id" }`；没有发送 `external_user_ref` 时它为 `null`。
+
+### API Session 里的 `cron` {#cron-in-api-sessions}
+
+在通过 Sessions API 创建的 Session 中，Agent 可以用 `cron` 工具给自己安排工作。这不需要修改 Agent：保留 `cron` 的 Agent 都有这个能力。
+
+- 投递固定为 `none`。要求 `announce` 会返回模型可见的错误。
+- Agent 只能看到和修改在同一 Session 中创建的 Schedule。你的应用通过 Schedule 路由管理该 Agent 的全部 Schedule，包括这些。
+- 在带 Vault 凭据或 `isolation: "session"` 的 Session 中，目标只能是当前 Session 或 `isolated`；指向其他 Session 返回 `403 session_access_denied`。`isolated` Schedule 每次触发新建一个 Session。带凭据时，它的 binding 从当前 Session 的根 binding 派生，凭据和到期时间都与当前 Session 相同。隔离模式下，它加入当前 Session 的隔离树。这样的 Schedule 只能有一条时间规则，相邻两次触发至少间隔 5 分钟，它创建的 Session 不能使用 `sessions_spawn`。
+- `cron` 不接受任何凭据参数。Schedule 只使用当前 Session 已有的凭据。
+- 在带凭据或隔离模式的 Session 中创建的 Schedule，在该 Session 的 binding 被撤销或过期时暂停，在该 Session 被删除时也暂停。在其他 Session 中创建的 Schedule，Session 删除后仍继续运行；需要通过 Schedule 路由删除。
+
+### 被平台暂停 {#paused-by-the-platform}
+
+触发时发现凭据不可用，就不执行 turn、不新建 Session，这次 run 记为 `skipped`，Schedule 被暂停。之后的读取响应带 `enabled: false` 和 `pauseReason`。`schedule.paused` webhook 在 `data.pause_reason` 中带同一个值。
+
+| `pauseReason` | 原因 |
+|---|---|
+| `vault_binding_revoked`、`vault_binding_expired` | 被唤醒的 Session，或 Agent 用 `cron` 创建该 Schedule 时所在的 Session，其 binding 被撤销或已过期。 |
+| `vault_grant_vault_not_found`、`vault_grant_vault_archived`、`vault_grant_credential_missing`、`vault_grant_credential_ambiguous`、`vault_grant_binding_denied` 及其他 `vault_grant_*` 值 | Schedule 的授权无法再创建 Session，例如 Vault 已被删除或归档。 |
+| `origin_session_deleted` | Agent 用 `cron` 创建该 Schedule 时所在的 Session 被删除。 |
+
+遇到无法识别的 `pauseReason`，按被平台暂停处理。撤销和过期都不能恢复：删除因此暂停的 Schedule，为新的 Session 创建新的 Schedule。超时这类瞬时错误只让这一次触发失败，不暂停 Schedule。Agent 已停止或已删除时，触发和其他 Schedule 一样以 `reason: "runtime_stopped"` 跳过，Schedule 不会被暂停。
 
 ## 覆盖 thinking 档位 {#override-the-thinking-level}
 

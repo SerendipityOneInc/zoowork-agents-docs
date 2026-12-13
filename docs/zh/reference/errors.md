@@ -2,7 +2,7 @@
 title: 错误处理
 description: 处理 ZooworkError、选择安全的重试方式，并正确使用幂等键。
 source: /en/reference/errors
-source_hash: 034b31ccac8799eab0e2a7a9a01e4570a91d4ec2dc4141bb5385ab2c543767b9
+source_hash: aa25c5d1e7a8ce456f6b99ba13580afcec47024ddcbffacc7110a36b009f20ac
 ---
 
 # 错误与重试
@@ -238,6 +238,20 @@ Vault 路由返回 `{ "code": "vault.…", "detail": … }`；`type` 保存同�
 | `vault.key_unavailable` | 503 | 已存储的 credential 材料无法再被读取。通过更新提交新的材料。 |
 | `vault.rate_limited` | 429 | Vault 请求过多。存在 `Retry-After` 时按它等待。 |
 | `vault.invalid_response` | 502 | Vault 返回了网关无法使用的响应。 |
+
+**Schedule 路由**
+
+创建、更新或启用[带 Vault 凭据的 Schedule](../build/schedules.md#vault-credentials) 时可能返回下列错误。`type` 中是这里列出的 runtime 写法。同时保留按 `status` 处理的兜底分支。
+
+| `type` | HTTP | 原因 | 怎么处理 |
+|---|---:|---|---|
+| `session_access_denied` | 403 | `sessionTarget` 指向 Schedule 不能使用的 Session：已删除或已归档、由 `sessions_spawn` 启动、位于其他 Session 的隔离树中，或不属于这个 Agent。 | 指向你的应用用 Vault 字段创建的 Session，或在 Schedule 上声明授权。 |
+| `vault_binding_revoked` / `vault_binding_expired` | 409 | 被唤醒 Session 的 binding 已撤销或已过期。 | 创建新的 Session，并为它创建新的 Schedule。 |
+| `vault_archived` | 409 | 授权中的 Vault 已归档。 | 使用活跃的 Vault。 |
+| `invalid_vault_request` | 400 | 授权使用了 `isolation: "shared"`、空的 `vault_ids` 或 `vault_binding_options.expires_at`；或 PUT 去掉授权，或给创建时没有授权的 Schedule 加上授权。 | 修正请求，或删除 Schedule 后重新创建。 |
+| `isolation_required` | 400 | 给了 `vault_ids` 但没有 `isolation`。 | 发送 `isolation: "session"`。 |
+
+授权按创建 Session 的规则检查，所以 Agent 看不到的 Vault 返回 `404`，凭据缺失或不唯一返回 `409`。
 
 run 内部失败的 MCP 调用不是 HTTP 错误。它在事件流中以 `agent.error` 出现，带 `kind: "mcp_authentication_failed"` 或 `"mcp_connection_failed"`、Server 名称和 `reason`；检查 credential 的 `health` 和 binding。
 
