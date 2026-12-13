@@ -315,7 +315,7 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 Omit every Vault field you do not use. A field that is present, even as `null` or `[]`, sends
 the request through the Vault path: it needs a Platform API key, or it returns
 `400 vault.session_fields_unavailable`. With `vault_ids` empty or `null` and the other Vault
-fields at their defaults, the Session is created without credentials. With Vault fields, `runtime_mode` can only be omitted or `active`,
+fields at their defaults, the Session is created without credentials. With a non-empty `vault_ids`, `runtime_mode` can only be omitted or `active`,
 and `config_version`, `skill_config_version`, and `idle_compaction` are refused with
 `400 invalid_request`.
 

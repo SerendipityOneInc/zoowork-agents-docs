@@ -2,7 +2,7 @@
 title: Python SDK 参考
 description: 查询公共 API 的 Python SDK client 方法、签名、导出类型、event 与 webhook helper，以及错误类。
 source: /en/reference/python-sdk
-source_hash: e4c740134e8ae36d0e501508fa4dd9edfcf38348e4b2889cd8fc56a2d3d9e592
+source_hash: a4e2b140b1904e529239c215032181a476c9a90e6cf307b454897393adee3c37
 ---
 
 # Python SDK 参考
@@ -741,7 +741,7 @@ async def create_session(
 | `runtime_mode` | `"active"` 在创建时 pin 当前生效的配置。省略时，后续每个 turn 再解析生效配置。 |
 | `idle_compaction` | `True`、`False` 或 `None`；SDK 原样保留 `False`、`None` 和省略。 |
 | `isolation` | `"shared"` 或 `"session"`，在 Session 的整个生命周期内固定。不带 Vault 字段时省略为 `"shared"`。`"session"` 让该 Session 拥有自己的 workspace、Memory 和 Artifact；见 [Session 隔离](../build/per-user-agents.md#session-isolation)。 |
-| `vault_ids`、`credential_bindings`、`external_user_ref`、`vault_binding_options` | Beta，0.10.0+。挂载 [Vault](../build/vault.md#start-a-session-with-the-vault) credential。带上其中任何一个时，`isolation` 必须是 `"shared"` 或 `"session"`，`idempotency_key` 必须非空，否则 SDK 会在发送前抛出 `ValueError`。服务端在带 Vault 字段时还会以 `400 invalid_request` 拒绝 `idle_compaction`、`config_version`、`skill_config_version` 以及 `"active"` 以外的 `runtime_mode`。此时回执会增加 `project_id`、`vault_ids` 和 `vault_binding`；请保存 `vault_binding["revision"]`。 |
+| `vault_ids`、`credential_bindings`、`external_user_ref`、`vault_binding_options` | Beta，0.10.0+。挂载 [Vault](../build/vault.md#start-a-session-with-the-vault) credential。带上其中任何一个时，`isolation` 必须是 `"shared"` 或 `"session"`，`idempotency_key` 必须非空，否则 SDK 会在发送前抛出 `ValueError`。服务端在 `vault_ids` 非空时还会以 `400 invalid_request` 拒绝 `idle_compaction`、`config_version`、`skill_config_version` 以及 `"active"` 以外的 `runtime_mode`。此时回执会增加 `project_id`、`vault_ids` 和 `vault_binding`；请保存 `vault_binding["revision"]`。 |
 
 `session=None` 时发送空请求体。不用的 Vault 字段全部省略：只要出现一个，即使是 `None` 或 `[]`，请求就成为 Vault 请求。
 

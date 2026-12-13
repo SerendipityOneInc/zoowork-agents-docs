@@ -2,7 +2,7 @@
 title: Vault（Beta）
 description: "Beta：把 MCP Server 的凭据存入 Vault（每个用户自己的，或所有 Session 共用的一份），绑定到 Sessions、派生的 Session 和 Schedule，并在用户离开时撤销。"
 source: /en/build/vault
-source_hash: 8e26a5af1fe56029b33828b25fc3b4822ddaf07afa64d1c2c322821f514bd8cf
+source_hash: 4dc17c82a485eb68b11927b6966f6a6163ad3ac422b2520996da59e985ed319c
 ---
 
 # Vault（Beta）
@@ -303,7 +303,7 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 | `vault_binding_options` | 可选。`expires_at` 为 binding 设置截止时间（未来的时间，或用 `null` 表示不设截止）。`allow_delegate` 和 `allow_unattended` 必须为 `false`。 |
 
 不用的 Vault 字段请全部省略。只要字段存在，即使是 `null` 或 `[]`，请求也会走 Vault 路径：需要 Platform API key，否则返回 `400 vault.session_fields_unavailable`。`vault_ids` 为空或 `null`、其他 Vault 字段为默认值时，Session 按不带凭据创建。
-带 Vault 字段时，`runtime_mode` 只能省略或为 `active`，
+带非空 `vault_ids` 时，`runtime_mode` 只能省略或为 `active`，
 `config_version`、`skill_config_version` 和 `idle_compaction` 会被以 `400 invalid_request` 拒绝。
 
 创建时，Agent 的每个 Vault Server 恰好获得一份 credential。

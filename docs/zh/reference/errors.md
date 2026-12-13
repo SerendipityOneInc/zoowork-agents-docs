@@ -2,7 +2,7 @@
 title: 错误处理
 description: 处理 ZooworkError、选择安全的重试方式，并正确使用幂等键。
 source: /en/reference/errors
-source_hash: 01f0c418c31d5008fe0c96b8062dc248e05d75425235504ba7ca12bb258f9329
+source_hash: 700fb77d665353e22f0d134083136fb3c13ec217bb5c53ef8b7c3ca58cb7c5a7
 ---
 
 # 错误与重试
@@ -207,7 +207,7 @@ Vault 路由返回 `{ "code": "vault.…", "detail": … }`；`type` 保存同�
 | `vault.invalid_vault_request` | 400 | 传了 `credential_bindings`、`external_user_ref` 或 `vault_binding_options`，但没有非空的 `vault_ids`。 |
 | `vault.isolation_required` | 400 | 带 Vault 字段创建 Session 时没有传 `isolation`。传入 `isolation: "session"` 或 `"shared"`。复用同一个 `Idempotency-Key` 重试时也要传。 |
 | `vault.unsupported_binding_option` | 400 | `allow_delegate` 或 `allow_unattended` 被设为 `true`。 |
-| `invalid_request` | 400 | 带 Vault 字段时：`runtime_mode` 不是 `active`，或传了 `config_version`、`skill_config_version`、`idle_compaction`，或 `vault_binding_options.expires_at` 已过期。 |
+| `invalid_request` | 400 | 带非空 `vault_ids` 时：`runtime_mode` 不是 `active`，或传了 `config_version`、`skill_config_version`、`idle_compaction`，或 `vault_binding_options.expires_at` 已过期。 |
 | `vault.binding_denied` | 403 | `credential_bindings` 中的某项指向不是该 Agent 的 Vault Server，或指向所挂载 Vault 之外的 credential，或 URL 不匹配。 |
 | `vault.payload_too_large` | 413 | 请求过大。 |
 

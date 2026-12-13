@@ -250,7 +250,7 @@ which accepts both spellings and returns the dotted code. `code` is set by TypeS
 | `vault.invalid_vault_request` | 400 | `credential_bindings`, `external_user_ref`, or `vault_binding_options` without a non-empty `vault_ids`. |
 | `vault.isolation_required` | 400 | A Session create with Vault fields omitted `isolation`. Send `isolation: "session"` or `"shared"`. A retry that reuses the `Idempotency-Key` must also send it. |
 | `vault.unsupported_binding_option` | 400 | `allow_delegate` or `allow_unattended` set to `true`. |
-| `invalid_request` | 400 | With Vault fields: a `runtime_mode` other than `active`, `config_version`, `skill_config_version`, `idle_compaction`, or a past `vault_binding_options.expires_at`. |
+| `invalid_request` | 400 | With a non-empty `vault_ids`: a `runtime_mode` other than `active`, `config_version`, `skill_config_version`, `idle_compaction`, or a past `vault_binding_options.expires_at`. |
 | `vault.binding_denied` | 403 | A `credential_bindings` entry names a server that is not a Vault server of the Agent, a credential outside the attached Vaults, or one whose URL does not match. |
 | `vault.payload_too_large` | 413 | The request is too large. |
 

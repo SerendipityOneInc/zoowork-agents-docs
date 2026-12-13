@@ -2,7 +2,7 @@
 title: 保护你的部署
 description: 面向真实用户上线前，按优先级检查 API key、终端用户访问、数据隔离、工具、审批、webhook 和用量。
 source: /en/security/secure-deployment
-source_hash: 92d307b8e7fc68b9c1a0cc1b3e53c2e644e3bd2284057f8943b4ccb67fd8d95d
+source_hash: 7e26ba3a97fe2557208ec117c97019cca96012d3a9520922ed08f79cbe86b47d
 ---
 
 # 保护你的部署
@@ -100,7 +100,7 @@ Agent 调用应用执行的 custom tool 时，实际操作由你的后端执行�
 |---|---|
 | `exec` | 在 sandbox 中执行命令。默认 sandbox 的出站网络不受限制，禁用 web 工具也不会限制 `exec`。 |
 | `web_fetch`、`web_search`、`web_image_search` | 通过平台服务把 web 内容带进 Agent 的 context。 |
-| `cron` | Agent 可以创建、修改和触发自己的 schedule。它默认提供，在通过 API 创建的 Session 中也可用。在带 Vault 凭据的 Session 中，它创建的 schedule 会继续使用这些凭据。之后禁用 `cron` 不会停止 Agent 已经创建的 schedule，需要删除 `originMetadata.surface` 为 `"session_api"` 的，见 [Schedules](../build/schedules.md#vault-credentials)。在不带凭据、也不是隔离模式的 Session 中，Agent 还能把 turn 安排到同一 Agent 的另一个 Session 里。 |
+| `cron` | Agent 可以创建、修改和触发自己的 schedule。它默认提供，在通过 API 创建的 Session 中也可用。在带 Vault 凭据的 Session 中，它创建的 schedule 会继续使用这些凭据。之后禁用 `cron` 不会停止 Agent 已经创建的 schedule，需要删除 `originMetadata.surface` 为 `"session_api"` 的，见 [Schedules](../build/schedules.md#vault-credentials)。在不带 Vault 凭据、也不是隔离模式的 Session 中，目标还可以是同一 Agent 中另一个同样通过 API 创建的这类 Session，包括属于你另一个用户的 Session；见 [API Session 里的 `cron`](../build/schedules.md#cron-in-api-sessions)。 |
 
 除非你的产品需要 Agent 自己管理 schedule，否则禁用 `cron`，见[带 Vault 凭据的 Schedule](../build/schedules.md#vault-credentials)。
 每个包含 `tool_policy` 的 PUT 都会替换整个 policy，所以更新前先读取并合并当前 policy。
