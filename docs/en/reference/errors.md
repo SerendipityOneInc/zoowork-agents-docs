@@ -285,7 +285,8 @@ which accepts both spellings and returns the dotted code. `code` is set by TypeS
 **Schedule routes**
 
 Creating, updating, or enabling a
-[Schedule with Vault credentials](../build/schedules.md#vault-credentials) can return these.
+[Schedule with Vault credentials](../build/schedules.md#vault-credentials) can return these;
+`session_access_denied` and `origin_session_deleted` also apply to other Schedules.
 `type` holds the code in the runtime spelling shown here. For `vault_binding_revoked` and
 `vault_binding_expired`, the body also has `code` set to `vault.binding_revoked` /
 `vault.binding_expired`, as on Session routes, so `vaultSessionErrorCode()` /
@@ -294,7 +295,8 @@ Creating, updating, or enabling a
 
 | `type` | HTTP | Cause | What to do |
 |---|---:|---|---|
-| `session_access_denied` | 403 | `sessionTarget` names a Session the Schedule cannot use: one that is deleted or archived, started by `sessions_spawn`, inside another Session's isolation tree, or not of this Agent. | Target a Session your application created with Vault fields, or put a grant on the Schedule. |
+| `session_access_denied` | 403 | `sessionTarget` names a Session the Schedule cannot use: one that is deleted or archived, started by `sessions_spawn`, inside another Session's isolation tree, or not of this Agent. Creating an enabled Schedule for an archived or deleted Session, or enabling a Schedule whose target is archived or deleted, returns this for any Schedule unless `origin_session_deleted` applies; for a Schedule the Agent created with `cron` in an API Session or a channel conversation, so does any Session other than the one it was created in, on create and when enabling it. | Target a Session your application created with Vault fields, or put a grant on the Schedule. Delete a Schedule whose target is archived or deleted. For a Schedule the Agent creates with `cron`, use `current` or `isolated`. |
+| `origin_session_deleted` | 409 | Enabling a Schedule the Agent created with `cron` in an API Session that has since been deleted. | Delete the Schedule. |
 | `vault_binding_revoked` / `vault_binding_expired` | 409 | The woken Session's binding is revoked or expired. | Create a new Session and a new Schedule for it. |
 | `vault_archived` | 409 | The grant names an archived Vault. | Use an active Vault. |
 | `invalid_vault_request` | 400 | `isolation` without a non-empty `vault_ids`, `isolation: "shared"`, or `vault_binding_options.expires_at` in a grant, or a PUT that removes the grant or adds one to a Schedule created without it. | Fix the request, or delete the Schedule and create a new one. |

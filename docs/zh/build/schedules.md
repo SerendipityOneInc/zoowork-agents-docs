@@ -2,7 +2,7 @@
 title: Schedules
 description: 定时运行 Agent（包括使用 Vault 凭据）、覆盖 thinking 档位、检查执行记录并评价结果。
 source: /en/build/schedules
-source_hash: 885e226eab4c13ce4eb7edade8e48ecadc305b7053c1aac27735751aa1c1c088
+source_hash: 8b34e801f5a46850fa245d55e0c2dd5b08aa79ae5e08bec417581cbeaaedce8d
 ---
 
 # Schedules
@@ -80,7 +80,24 @@ curl "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules" \
 
 `sessionTarget: "session:<session_id>"` 指向该 Agent 已有的 session。创建后不能修改 `sessionTarget`。需要改变对话目标时，创建另一个 schedule。目标 Session 带有 Vault 凭据时另有规则，见[带 Vault 凭据的 Schedule](#vault-credentials)。
 
+### 目标 Session 被归档或删除时 {#target-session-archived-or-deleted}
+
+指向某一个 Session 的 Schedule，即使用 `session:<session_id>`，或 Agent 用 `cron` 创建、使用 `current` 的 Schedule，在那个 Session 被归档或删除后会停下。下一次触发不投递任何内容：这次 run 记为 `skipped`，`schedule.skipped` 的 `reason` 为 `target_session_archived` 或 `target_session_deleted`，Schedule 被暂停，`pauseReason` 取同一个值。`deleteAfterRun` 为 `true` 的 Schedule，目标被删除时直接删除，目标只是被归档时暂停。`isolated` Schedule 不受影响。目标 Session 带 Vault 凭据、且其 binding 同时已撤销或过期时，目标被归档会让 Schedule 改以 `vault_binding_revoked` 或 `vault_binding_expired` 暂停，`deleteAfterRun` 为 `true` 的则被删除。Agent 在 API Session 中用 `cron` 创建的 Schedule，那个 Session 被删除时原因是 `origin_session_deleted`，见 [API Session 里的 `cron`](#cron-in-api-sessions)。
+
+- Schedule 在下一次触发时才停下，不是在 Session 被归档或删除的那一刻。
+- 为已归档或已删除的 Session 创建启用的 Schedule，或启用一个已停用的 Schedule，返回 `403 session_access_denied`；Agent 在 API Session 中用 `cron` 创建、而那个 Session 之后已被删除的 Schedule，启用改为返回 `409 origin_session_deleted`。API 没有取消归档或恢复 Session 的操作，所以这样的 Schedule 不能再运行，请删除它。
+- 通过 Schedule 路由发送的其他更新，例如修改名称、时间规则或 `enabled: false`，在暂停前后都会被接受；仍处于启用状态的 Schedule 在下一次触发时暂停。Agent 在带 Vault 凭据或隔离模式的 Session 中用 `cron` 创建的 Schedule 也是这样，只有一点不同：它仍处于启用状态、而那个 Session 的 binding 已撤销或过期时，保持启用的更新返回 `409 vault_binding_revoked` 或 `409 vault_binding_expired`，请先发送 `enabled: false`。例外是你的应用为[唤醒带凭据的 Session](#wake-a-session-with-credentials) 创建的 Schedule：那个 Session 被归档或删除后，每次更新都返回 `403 session_access_denied`，只能删除这个 Schedule。
+
 `isolated` target 不是 Session 隔离。它创建的 Session 只分开保存对话历史，仍使用 Agent 的 workspace 和 Memory。文件和记忆隔离见[每用户一个 Agent](./per-user-agents.md)。
+
+### 渠道对话里的 `cron` {#cron-in-channel-conversations}
+
+经[渠道](./channels.md)到达 Agent 的对话，例如飞书群里的一个话题或一段私聊，Agent 的 `cron` 工具遵循与 [API Session](#cron-in-api-sessions) 相同的目标规则：
+
+- 目标只能是这个对话自己的 Session（`current`，或指向它的 `session:<session_id>`）或 `isolated`（每次触发新建一个 Session）。指向其他 Session 返回 `403 session_access_denied`，创建停用的 Schedule 时也一样；即使同一个人在同一渠道里能使用那个 Session，例如同一个群的另一个话题，也一样。不存在的 Session 得到同样的回答。要在另一个对话中安排工作，就给那个对话发消息，让 Agent 在那里创建 Schedule。
+- 已经指向其他 Session 的 Schedule 不会投递。在那个 Session 未被归档或删除期间，每次触发记为失败的 run，发送 `schedule.dispatch_failed`，其 `error_class` 为 `SCHEDULE_SESSION_ACCESS_DENIED`，Schedule 不会被暂停。`deleteAfterRun` 为 `true` 的，在那次触发后被删除，`schedule.dispatch_failed` 是它的最后一个事件，之后没有 `schedule.deleted`。那个 Session 被归档或删除后，下一次触发按[目标 Session 被归档或删除时](#target-session-archived-or-deleted)暂停或删除它。你的应用可以通过 Schedule 路由改名、暂停和删除它。Agent 只在仍能使用那个 Session 时能修改或暂停它，删除始终可用。再次启用返回 `403 session_access_denied`，你的应用和 Agent 都一样。
+- 与 API Session 不同，删除对话的 Session 只会停下指向它的 Schedule（`current`，或指向它的 `session:<session_id>`）：它们的下一次触发被跳过，以 `target_session_deleted` 暂停，`deleteAfterRun` 为 `true` 的则被删除。`isolated` Schedule 会继续触发，不再需要时通过 Schedule 路由删除它。`origin_session_deleted` 不适用于渠道对话。
+- 你的应用通过 Schedule 路由创建的 Schedule 仍然可以指向该 Agent 的任意 Session。
 
 ## 检查并触发一次 {#inspect-and-trigger-once}
 
@@ -168,7 +185,7 @@ curl -X PUT "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules/$SCHEDULE_ID" \
 
 :::
 
-用相同 update 传 `enabled:false`，暂停后续执行，包括手动触发。暂停不会取消已经派发的工作；同时需要停止当前 run 时，使用 [session interrupt](./events.md#user-interrupt)。Vault 凭据不再可用时，平台也会暂停 Schedule，见[被平台暂停](#paused-by-the-platform)。
+用相同 update 传 `enabled:false`，暂停后续执行，包括手动触发。暂停不会取消已经派发的工作；同时需要停止当前 run 时，使用 [session interrupt](./events.md#user-interrupt)。Schedule 无法再运行时，例如 Vault 凭据不再可用、目标 Session 已被归档，平台也会暂停它，见[被平台暂停](#paused-by-the-platform)。
 
 不再需要时删除 schedule：
 
@@ -260,7 +277,7 @@ GET 单个 Schedule 时，归属在 `originMetadata.usageAttribution` 中返回�
 - `delivery.mode` 必须是 `none`，不接受 `wakeMode: "next-heartbeat"`。两者都返回 `400`。
 - 创建或启用 Schedule 时 binding 已撤销或过期，请求返回 `409 vault_binding_revoked` 或 `409 vault_binding_expired`。
 - 只有你的应用能创建这种 Schedule。Agent 的 `cron` 工具不能以另一个带凭据的 Session 为目标。
-- 目标之后被删除或归档时，Schedule 保留，之后的触发记为失败的 run。
+- 目标之后被归档或删除时，下一次触发被跳过，Schedule 被暂停，见[目标 Session 被归档或删除时](#target-session-archived-or-deleted)。binding 同时已撤销或过期时，Session 已删除则 `pauseReason` 为 `target_session_deleted`，只是归档则为 binding 对应的原因；`deleteAfterRun` 为 `true` 的 Schedule 这时被删除。Session 一被归档或删除，对这个 Schedule 的每次更新，包括改名或 `enabled: false`，都返回 `403 session_access_denied`，在那次触发之前也一样；请删除它。
 
 ### 给 Schedule 授予凭据 {#grant-credentials-to-a-schedule}
 
@@ -347,26 +364,33 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 
 - 投递固定为 `none`。要求 `announce` 会返回模型可见的错误。
 - Agent 只能看到和修改在同一 Session 中创建的 Schedule。你的应用通过 Schedule 路由管理该 Agent 的全部 Schedule，包括这些。
-- 在不带 Vault 凭据、也不是隔离模式的 Session 中，目标可以是当前 Session、`isolated`，或同一 Agent 中另一个同样通过 API 创建的这类 Session，包括属于你另一个用户的 Session。Agent 服务多个终端用户时，请用 `isolation: "session"` 创建他们的 Session，或禁用 `cron`。
-- 在带 Vault 凭据或 `isolation: "session"` 的 Session 中，目标只能是当前 Session 或 `isolated`；指向其他 Session 返回 `403 session_access_denied`。`isolated` Schedule 每次触发新建一个 Session。带凭据时，它的 binding 从当前 Session 的根 binding 派生，凭据和到期时间都与当前 Session 相同。隔离模式下，它加入当前 Session 的隔离树。这样的 Schedule 只能有一条时间规则，相邻两次触发至少间隔 5 分钟，它创建的 Session 不能使用 `sessions_spawn`。
+- 目标只能是当前 Session（`current`，或指向它的 `session:<session_id>`）或 `isolated`，不论 Session 是否带 Vault 凭据或使用隔离模式。指向其他 Session 返回 `403 session_access_denied`，创建停用的 Schedule 时也一样。要在另一个 Session 中安排工作，就给那个 Session 发消息，让 Agent 在那里创建 Schedule。[渠道对话](#cron-in-channel-conversations)遵循同一条规则。
+- 已经指向其他 Session 的 Schedule 不会投递。在那个 Session 未被归档或删除、本 Session 也未被删除期间，每次触发记为失败的 run，发送 `schedule.dispatch_failed`，其 `error_class` 为 `SCHEDULE_SESSION_ACCESS_DENIED`，Schedule 不会被暂停。`deleteAfterRun` 为 `true` 的，在那次触发后被删除，`schedule.dispatch_failed` 是它的最后一个事件。其中一种情况发生后，下一次触发按[目标 Session 被归档或删除时](#target-session-archived-or-deleted)和本列表最后一项暂停或删除它。你的应用可以通过 Schedule 路由暂停或删除它。Agent 只在那个 Session 是通过 API 创建、未被删除、不带 Vault 凭据也不是隔离模式的 Session 时能修改或暂停它，删除始终可用。再次启用返回 `403 session_access_denied`，本 Session 被删除后则返回 `409 origin_session_deleted`。
+- 在带 Vault 凭据或 `isolation: "session"` 的 Session 中，`isolated` Schedule 每次触发新建一个 Session。带凭据时，它的 binding 从当前 Session 的根 binding 派生，凭据和到期时间都与当前 Session 相同。隔离模式下，它加入当前 Session 的隔离树。这样的 Schedule 只能有一条时间规则，相邻两次触发至少间隔 5 分钟，它创建的 Session 不能使用 `sessions_spawn`。
 - `cron` 不接受任何凭据参数。Schedule 只使用当前 Session 已有的凭据。
-- 在带凭据或隔离模式的 Session 中创建的 Schedule，在该 Session 的 binding 被撤销或过期时暂停，在该 Session 被删除时也暂停。在其他 Session 中创建的 Schedule，Session 删除后仍继续触发，指向已删除 Session 的触发会失败；需要通过 Schedule 路由删除。
+- 在带凭据的 Session 中创建的 Schedule，在该 Session 的 binding 被撤销或过期时暂停。
+- 当前 Session 被归档时，指向它的 Schedule 在下一次触发时以 `target_session_archived` 暂停。Session 带 Vault 凭据、且其 binding 同时已撤销或过期时，改以 `vault_binding_revoked` 或 `vault_binding_expired` 暂停，`deleteAfterRun` 为 `true` 的则被删除；见[目标 Session 被归档或删除时](#target-session-archived-or-deleted)。
+- Session 被删除后，在其中创建的每个 Schedule 都会停下，与目标是什么、Session 是否带凭据或使用隔离模式无关。下一次触发不投递任何内容，Schedule 被暂停，`pauseReason` 为 `"origin_session_deleted"`；`deleteAfterRun` 为 `true` 的 Schedule 改为被删除。它在那次触发时才停下，不是在 Session 被删除的那一刻。再次启用返回 `409 origin_session_deleted`；改名、暂停和删除仍然可用。
 
 ### 被平台暂停 {#paused-by-the-platform}
 
-触发时发现凭据不可用，就不执行 turn、不新建 Session，这次 run 记为 `skipped`，Schedule 被暂停。这次触发会发送 `schedule.skipped`，其 `data.reason` 是下表中的 `pauseReason` 值。`deleteAfterRun` 为 `true` 的 Schedule 不会被暂停，而是被删除，之后也不会再有 `schedule.paused` 或 `schedule.deleted`：`schedule.skipped` 是唯一的事件。之后在 Agent 的 Schedule 列表里，它显示为 `completed: true`、`lastRunStatus: "skipped"`，GET 它会返回 `404`。被暂停的 Schedule，其读取响应带 `enabled: false` 和 `pauseReason`。`schedule.paused` webhook 在 `data.pause_reason` 中带同一个值。
+触发时发现 Schedule 无法再运行，即凭据不可用、Agent 用 `cron` 创建它时所在的 API Session 已被删除，或目标 Session 已被归档或删除，就不执行 turn、不新建 Session，这次 run 记为 `skipped`，Schedule 被暂停。这次触发会发送 `schedule.skipped`，其 `data.reason` 是下表中的 `pauseReason` 值。`deleteAfterRun` 为 `true` 的 Schedule 不会被暂停，而是被删除；目标 Session 只是被归档、且 Vault binding（如有）仍可用时除外。被删除时，之后不会再有 `schedule.paused` 或 `schedule.deleted`：`schedule.skipped` 是唯一的事件。之后在 Agent 的 Schedule 列表里，它显示为 `completed: true`、`lastRunStatus: "skipped"`，GET 它会返回 `404`。被暂停的 Schedule，其读取响应带 `enabled: false` 和 `pauseReason`。`schedule.paused` webhook 在 `data.pause_reason` 中带同一个值。
 
 | `pauseReason` | 原因 |
 |---|---|
 | `vault_binding_revoked`、`vault_binding_expired` | 被唤醒的 Session，或 Agent 用 `cron` 创建该 Schedule 时所在的 Session，其 binding 被撤销或已过期。 |
 | `vault_grant_vault_not_found`、`vault_grant_vault_archived`、`vault_grant_credential_missing`、`vault_grant_credential_ambiguous`、`vault_grant_binding_denied` 及其他 `vault_grant_*` 值 | Schedule 的授权无法再创建 Session，例如 Vault 已被删除或归档。 |
-| `origin_session_deleted` | Agent 用 `cron` 创建该 Schedule 时所在的 Session 被删除。 |
+| `origin_session_deleted` | Agent 用 `cron` 创建该 Schedule 时所在的 API Session 被删除。删除渠道对话的 Session 不会产生这个原因。 |
+| `target_session_archived`、`target_session_deleted` | Schedule 指向的 Session 被归档或删除。见[目标 Session 被归档或删除时](#target-session-archived-or-deleted)。 |
 
 遇到无法识别的 `pauseReason`，按被平台暂停处理。重新启用之前：
 
 - `vault_binding_revoked` / `vault_binding_expired`：撤销和过期都不能恢复，启用会返回同一错误码的 `409`。删除这个 Schedule，为新的 Session 创建新的 Schedule。
-- `origin_session_deleted`：启用会被接受，但下一次触发会再次暂停它。请删除它。
+- `origin_session_deleted`：启用返回 `409 origin_session_deleted`。请删除这个 Schedule。
+- `target_session_archived` / `target_session_deleted`：启用返回 `403 session_access_denied`；Agent 在 API Session 中用 `cron` 创建、而那个 Session 之后已被删除的，返回 `409 origin_session_deleted`。API 不能取消归档或恢复这个 Session。请删除这个 Schedule。
 - `vault_grant_*`：修好 Vault 或 credential 后再启用；启用时会重新检查授权。
+
+被暂停的 Schedule 如果只有一个 `at` 时间且已经过去，启用后它不会运行，错过的那次也不会补跑。在同一次更新中同时发送新的、未来的 `at` 时间和 `enabled: true`，或者删除后重新创建。
 
 超时这类瞬时错误只让这一次触发失败，不暂停 Schedule。Agent 已停止或已删除时，触发和其他 Schedule 一样以 `reason: "runtime_stopped"` 跳过，Schedule 不会被暂停。
 
