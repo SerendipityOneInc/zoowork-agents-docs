@@ -2,7 +2,7 @@
 title: Schedules
 description: 定时运行 Agent（包括使用 Vault 凭据）、覆盖 thinking 档位、检查执行记录并评价结果。
 source: /en/build/schedules
-source_hash: 7db0d98b389f28ef6fd03a5b79d476a2abab827bdf20e64a9262c33de473a45f
+source_hash: 8026fa93bd277fa1c840b611fd89f400d1a9f218bec60d3a97f5f1c35cce20f0
 ---
 
 # Schedules
@@ -89,6 +89,15 @@ curl "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules" \
 - 其他更新，例如修改名称、时间规则或 `enabled: false`，在暂停前后都会被接受；仍处于启用状态的 Schedule 在下一次触发时暂停。Agent 在带 Vault 凭据或隔离模式的 Session 中用 `cron` 创建的 Schedule 也是这样，只有一点不同：它仍处于启用状态、而那个 Session 的 binding 已撤销或过期时，保持启用的更新返回 `409 vault_binding_revoked` 或 `409 vault_binding_expired`，请先发送 `enabled: false`。例外是你的应用为[唤醒带凭据的 Session](#wake-a-session-with-credentials) 创建的 Schedule：那个 Session 被归档或删除后，每次更新都返回 `403 session_access_denied`，只能删除这个 Schedule。
 
 `isolated` target 不是 Session 隔离。它创建的 Session 只分开保存对话历史，仍使用 Agent 的 workspace 和 Memory。文件和记忆隔离见[每用户一个 Agent](./per-user-agents.md)。
+
+### 渠道对话里的 `cron` {#cron-in-channel-conversations}
+
+经[渠道](./channels.md)到达 Agent 的对话，例如飞书群里的一个话题或一段私聊，Agent 的 `cron` 工具遵循与 [API Session](#cron-in-api-sessions) 相同的目标规则：
+
+- 目标只能是这个对话自己的 Session（`current`，或指向它的 `session:<session_id>`）或 `isolated`（每次触发新建一个 Session）。指向其他 Session 返回 `403 session_access_denied`，创建停用的 Schedule 时也一样；即使同一个人在同一渠道里能使用那个 Session，例如同一个群的另一个话题，也一样。不存在的 Session 得到同样的回答。要在另一个对话中安排工作，就给那个对话发消息，让 Agent 在那里创建 Schedule。
+- 已经指向其他 Session 的 Schedule 不会投递。在那个 Session 未被归档或删除期间，每次触发记为失败的 run，发送 `schedule.dispatch_failed`，Schedule 不会被暂停；`deleteAfterRun` 为 `true` 的，在那次触发后被删除。那个 Session 被归档或删除后，下一次触发按[目标 Session 被归档或删除时](#target-session-archived-or-deleted)暂停或删除它。你的应用可以通过 Schedule 路由改名、暂停和删除它。Agent 只在仍能使用那个 Session 时能修改或暂停它，删除始终可用。再次启用返回 `403 session_access_denied`，你的应用和 Agent 都一样。
+- 与 API Session 不同，删除对话的 Session 不会停止在其中创建的 Schedule：`isolated` Schedule 会继续触发。不再需要时，通过 Schedule 路由删除它。
+- 你的应用通过 Schedule 路由创建的 Schedule 仍然可以指向该 Agent 的任意 Session。
 
 ## 检查并触发一次 {#inspect-and-trigger-once}
 
@@ -355,8 +364,8 @@ jq -n --arg vault "$VAULT_ID" --arg user "$USER_ID" \
 
 - 投递固定为 `none`。要求 `announce` 会返回模型可见的错误。
 - Agent 只能看到和修改在同一 Session 中创建的 Schedule。你的应用通过 Schedule 路由管理该 Agent 的全部 Schedule，包括这些。
-- 目标只能是当前 Session（`current`，或指向它的 `session:<session_id>`）或 `isolated`，不论 Session 是否带 Vault 凭据或使用隔离模式。指向其他 Session 返回 `403 session_access_denied`，创建停用的 Schedule 时也一样。要在另一个 Session 中安排工作，就给那个 Session 发消息，让 Agent 在那里创建 Schedule。
-- 已经指向其他 Session 的 Schedule 不会投递。在那个 Session 未被归档或删除、本 Session 也未被删除期间，每次触发记为失败的 run，发送 `schedule.dispatch_failed`，Schedule 不会被暂停。其中一种情况发生后，下一次触发按[目标 Session 被归档或删除时](#target-session-archived-or-deleted)和本列表最后一项暂停或删除它。请暂停或删除它；再次启用返回 `403 session_access_denied`，本 Session 被删除后则返回 `409 origin_session_deleted`。
+- 目标只能是当前 Session（`current`，或指向它的 `session:<session_id>`）或 `isolated`，不论 Session 是否带 Vault 凭据或使用隔离模式。指向其他 Session 返回 `403 session_access_denied`，创建停用的 Schedule 时也一样。要在另一个 Session 中安排工作，就给那个 Session 发消息，让 Agent 在那里创建 Schedule。[渠道对话](#cron-in-channel-conversations)遵循同一条规则。
+- 已经指向其他 Session 的 Schedule 不会投递。在那个 Session 未被归档或删除、本 Session 也未被删除期间，每次触发记为失败的 run，发送 `schedule.dispatch_failed`，Schedule 不会被暂停；`deleteAfterRun` 为 `true` 的，在那次触发后被删除。其中一种情况发生后，下一次触发按[目标 Session 被归档或删除时](#target-session-archived-or-deleted)和本列表最后一项暂停或删除它。请暂停或删除它；再次启用返回 `403 session_access_denied`，本 Session 被删除后则返回 `409 origin_session_deleted`。
 - 在带 Vault 凭据或 `isolation: "session"` 的 Session 中，`isolated` Schedule 每次触发新建一个 Session。带凭据时，它的 binding 从当前 Session 的根 binding 派生，凭据和到期时间都与当前 Session 相同。隔离模式下，它加入当前 Session 的隔离树。这样的 Schedule 只能有一条时间规则，相邻两次触发至少间隔 5 分钟，它创建的 Session 不能使用 `sessions_spawn`。
 - `cron` 不接受任何凭据参数。Schedule 只使用当前 Session 已有的凭据。
 - 在带凭据的 Session 中创建的 Schedule，在该 Session 的 binding 被撤销或过期时暂停。

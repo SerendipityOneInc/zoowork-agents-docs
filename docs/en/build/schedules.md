@@ -133,6 +133,33 @@ The `isolated` target is not Session isolation. The Session it creates separates
 conversation history only and uses the Agent's workspace and memory. See
 [An agent per user](./per-user-agents.md) for file and memory isolation.
 
+### `cron` in channel conversations {#cron-in-channel-conversations}
+
+In a conversation that reaches the Agent through a [channel](./channels.md), such as a Feishu
+group topic or direct message, the Agent's `cron` tool follows the same target rule as in
+[API Sessions](#cron-in-api-sessions):
+
+- The target is the conversation's own Session (`current`, or `session:<session_id>` naming it)
+  or `isolated`, a new Session per firing. Another Session returns `403 session_access_denied`,
+  also for a Schedule created disabled, and also when the same person can use that Session in
+  the same channel, such as another topic of the same group. A Session that does not exist gets
+  the same answer. To schedule work in another conversation, send it a message and let the
+  Agent create the Schedule there.
+- A Schedule that already targets another Session is not delivered. While that Session is
+  neither archived nor deleted, each firing is recorded as a failed run with
+  `schedule.dispatch_failed`, and the Schedule is not paused; one with `deleteAfterRun: true` is
+  deleted after that firing. Once that Session is archived or deleted, the next firing pauses or
+  deletes it as described in
+  [When the target Session is archived or deleted](#target-session-archived-or-deleted). Your
+  application can rename, pause, and delete it through the Schedule routes. The Agent can change
+  or pause it only while it can still use that Session, and can always delete it. Enabling it
+  again returns `403 session_access_denied`, for your application and for the Agent.
+- Unlike in API Sessions, deleting the conversation's Session does not stop the Schedules created
+  in it: an `isolated` Schedule keeps firing. Delete it through the Schedule routes when it is no
+  longer needed.
+- Schedules your application creates through the Schedule routes can still target any Session
+  of the Agent.
+
 ## Inspect and trigger once
 
 For curl, set `SCHEDULE_ID=daily-digest`. Read the saved definition:
@@ -493,9 +520,11 @@ its own work. This needs no change to the Agent: every Agent that keeps `cron` h
   `isolated`, whether or not the Session has Vault credentials or isolation. Another Session
   returns `403 session_access_denied`, also for a Schedule created disabled. To schedule work in
   another Session, send that Session a message and let the Agent create the Schedule there.
+  [Channel conversations](#cron-in-channel-conversations) follow the same rule.
 - A Schedule that already targets another Session is not delivered. While the other Session is
   neither archived nor deleted and this Session is not deleted, each firing is recorded as a
-  failed run with `schedule.dispatch_failed`, and the Schedule is not paused. Once one of those
+  failed run with `schedule.dispatch_failed`, and the Schedule is not paused; one with
+  `deleteAfterRun: true` is deleted after that firing. Once one of those
   happens, the next firing pauses or deletes it as described in
   [When the target Session is archived or deleted](#target-session-archived-or-deleted) and in
   the last item of this list. Pause or delete it; enabling it again returns
