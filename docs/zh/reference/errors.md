@@ -2,7 +2,7 @@
 title: 错误处理
 description: 处理 ZooworkError、选择安全的重试方式，并正确使用幂等键。
 source: /en/reference/errors
-source_hash: acd5f96e5c72d04d84af40ae4366e7aa8c1831e164a31293ca17cc23adb915a1
+source_hash: b54d72ea4204ce1a840914d8dc5e7d346a45c4fbc517fe70761a49f898884466
 ---
 
 # 错误与重试
@@ -245,7 +245,7 @@ Vault 路由返回 `{ "code": "vault.…", "detail": … }`；`type` 保存同�
 
 | `type` | HTTP | 原因 | 怎么处理 |
 |---|---:|---|---|
-| `session_access_denied` | 403 | `sessionTarget` 指向 Schedule 不能使用的 Session：已删除或已归档、由 `sessions_spawn` 启动、位于其他 Session 的隔离树中，或不属于这个 Agent。为已归档或已删除的 Session 创建启用的 Schedule，或启用目标已归档或已删除的 Schedule，对任何 Schedule 都返回这个错误，适用 `origin_session_deleted` 时除外；Agent 在 API Session 或渠道对话中用 `cron` 创建的 Schedule，在创建时和启用时，指向创建它的 Session 以外的任何 Session 也返回它。 | 指向你的应用用 Vault 字段创建的 Session，或在 Schedule 上声明授权。目标已归档或已删除的 Schedule，请删除。 |
+| `session_access_denied` | 403 | `sessionTarget` 指向 Schedule 不能使用的 Session：已删除或已归档、由 `sessions_spawn` 启动、位于其他 Session 的隔离树中，或不属于这个 Agent。为已归档或已删除的 Session 创建启用的 Schedule，或启用目标已归档或已删除的 Schedule，对任何 Schedule 都返回这个错误，适用 `origin_session_deleted` 时除外；Agent 在 API Session 或渠道对话中用 `cron` 创建的 Schedule，在创建时和启用时，指向创建它的 Session 以外的任何 Session 也返回它。 | 指向你的应用用 Vault 字段创建的 Session，或在 Schedule 上声明授权。目标已归档或已删除的 Schedule，请删除。Agent 用 `cron` 创建的 Schedule，请使用 `current` 或 `isolated`。 |
 | `origin_session_deleted` | 409 | 启用 Agent 在 API Session 中用 `cron` 创建、而那个 Session 之后已被删除的 Schedule。 | 删除这个 Schedule。 |
 | `vault_binding_revoked` / `vault_binding_expired` | 409 | 被唤醒 Session 的 binding 已撤销或已过期。 | 创建新的 Session，并为它创建新的 Schedule。 |
 | `vault_archived` | 409 | 授权中的 Vault 已归档。 | 使用活跃的 Vault。 |
