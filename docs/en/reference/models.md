@@ -100,6 +100,9 @@ row instead of maintaining a separate model-family table.
 
 Set or clear the Agent default through [`model.thinking`](../build/agents.md#set-the-thinking-level).
 
+To change one Session for its next turn, use the model and thinking options in
+[Session operations](../build/session-operations.md#session-model).
+
 ## Next steps
 
 [Agent configuration](../build/agents.md) explains model configuration and lifecycle. [Errors and retries](./errors.md) explains selection failures.

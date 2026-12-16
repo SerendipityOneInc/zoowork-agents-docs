@@ -2,7 +2,7 @@
 title: 云沙箱参考
 description: 查看 ZooWork 默认云沙箱中的编程语言、数据库客户端、实用工具和资源规格。
 source: /en/build/cloud-sandbox-reference
-source_hash: 3fa416cf30e3cc668e9f1c30d4cd621327feb07fae14586348007432beaaa06a
+source_hash: 824e346a337790768e011af2c5f0e7cb7decfe998492a4de53b97deea30d69c8
 ---
 
 # 云沙箱参考
@@ -67,11 +67,14 @@ python-pptx、pypdf、ReportLab、pdfplumber、pdf2image、pytesseract、markitd
 - `ffmpeg`、`ffprobe`：媒体处理；`rsvg-convert`：SVG 渲染。
 - Noto 拉丁字体和 CJK 字体，以及用于文档和浏览器渲染的 WOFF 字体。
 
-### 浏览器自动化
+### 浏览器自动化 {#browser-automation}
 
 镜像包含 Chromium 和 Node.js 的 `playwright-core` 包。Chromium 位于共享的 Playwright
 浏览器缓存中，由 `PLAYWRIGHT_BROWSERS_PATH` 指向；这里不保证它作为独立命令出现在
 `PATH`。默认镜像不包含 Firefox 和 WebKit。
+
+需要通过 Playwright 运行浏览器脚本时，可以使用沙箱里的 Chromium。如果需要由 Agent
+操作浏览器，并能通过链接交给人接管，配置独立的[托管浏览器工具](./tools.md#managed-browser)。
 
 ## 沙箱规格
 

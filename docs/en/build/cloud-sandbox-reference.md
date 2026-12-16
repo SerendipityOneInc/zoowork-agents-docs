@@ -75,6 +75,10 @@ The image includes Chromium and the Node.js `playwright-core` package. Chromium 
 the shared Playwright browser cache, selected by `PLAYWRIGHT_BROWSERS_PATH`; it is not a
 standalone browser command on `PATH`. Firefox and WebKit are not included in the default image.
 
+Use sandbox Chromium when your code needs to drive a browser through Playwright. For
+an Agent-driven browser with a live handoff link, configure the separate
+[managed browser tool](./tools.md#managed-browser).
+
 ## Sandbox specifications
 
 | Property | Default managed sandbox |

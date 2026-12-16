@@ -1,8 +1,8 @@
 ---
 title: 工具
-description: 配置内置工具，把工作交给其他 Session 和 Agent，生成图片、视频和语音，接入由应用执行的工具，并观察调用结果。
+description: 配置内置工具和托管浏览器，把工作交给其他 Session 和 Agent，生成图片、视频和语音，接入由应用执行的工具，并观察调用结果。
 source: /en/build/tools
-source_hash: 75c42c3653f910b990d764e73ded4a51c65539cd2ee1ab8c2646c24e8869dcb7
+source_hash: d4d49998a2894991c407b7e51bc190da31182e6e21abb8a0b33e86e279402031
 ---
 
 # 工具
@@ -21,6 +21,7 @@ ZooWork 通过托管 runtime 执行内置工具。Custom tool 由应用执行并
 |---|---|---|
 | 沙箱中的文件和命令 | `read`、`glob`、`grep`、`write`、`edit`、`apply_patch`、`exec`、`process` | [文件、命令和 Web](#files-commands-and-the-web) |
 | Web | `web_fetch`、`web_search`、`web_image_search` | [文件、命令和 Web](#files-commands-and-the-web) |
+| 交互式网页 | `browser` | [托管浏览器](#managed-browser) |
 | 之前的对话、其他 Session 和其他 Agent | `session_search`、`agents_list`、`sessions_spawn`、`sessions_send`、`sessions_list`、`sessions_history` | [把工作交给其他 Session 和 Agent](#hand-work-to-other-sessions-and-agents) |
 | 记忆 | `memory_create`、`memory_search`、`memory_update`、`memory_delete` | [Agent Memory](./memory.md) |
 | 交给应用的文件 | `deliver_files` | [文件与产物](./files.md) |
@@ -51,6 +52,23 @@ ZooWork 通过托管 runtime 执行内置工具。Custom tool 由应用执行并
 不要在命令或脚本中读取它们，也不要用它们调用模型或其他平台服务。这样发起的模型调用不会记录在 Agent 的 run 中。
 需要生成图片、视频或语音时，让 Agent 使用[媒体生成工具](#media-generation-tools)。
 
+### 托管浏览器 {#managed-browser}
+
+要为 Agent 配置托管浏览器，在 [Agent 配置](./agents.md#managed-browser-config)最外层
+声明 `browser: {}`。部署环境需要提供托管浏览器，且 Agent 的 `tool_policy` 必须允许
+`browser`。在 Session 中请 Agent 打开、检查网页或与网页交互。
+
+网站需要人工登录或完成验证码时，Agent 可以调用 `browser` 的 `action: "handoff"`，
+返回一个短时有效的链接。打开链接接管同一个托管浏览器，完成后告诉 Agent 可以继续。
+
+::: warning 接管链接是凭据
+任何持有有效链接的人都能访问该浏览器会话。只把链接交给接管人，避免记入日志或发到共享频道。
+:::
+
+[云沙箱内的 Chromium 和 Playwright](./cloud-sandbox-reference.md#browser-automation)
+使用沙箱自己的网络和浏览器状态来运行脚本。`browser` 工具在单独的托管浏览器中运行，
+并支持上面的人工接管流程。
+
 ### 把工作交给其他 Session 和 Agent {#hand-work-to-other-sessions-and-agents}
 
 Agent 可以把任务拆给子 Session 执行，子 Session 可以在它自己的 Agent 上，也可以在另一个 Agent 上；它还可以搜索之前的对话。在 Session 消息里提出要求，或在 persona 文档中说明，由 Agent 决定何时调用这些工具。
@@ -72,7 +90,7 @@ Agent 可以把任务拆给子 Session 执行，子 Session 可以在它自己�
 
 默认情况下，ZooWork 在以下条件都满足时使用目录：Session 可能用到的每个模型（包括 failover 模型）都支持延迟加载工具；Agent 的 `tool_policy` 没有 `allow` 列表，没有 `rules` 或 `afterRules`，也没有匹配 `tool_describe` 的 `deny` 或 `permissions` 条目（例如 `*`）。否则 policy 允许的每个内置工具每一轮都会完整加载。MCP 工具按各自 Server 的 `exposure` 设置加载，见 [MCP Server](./mcp.md)。
 
-## 用 `tool_policy` 收窄工具集
+## 用 `tool_policy` 收窄工具集 {#narrowing-the-tool-set-with-tool-policy}
 
 `tool_policy` 挂在 Agent 资源上。空对象表示 policy 不额外限制工具；runtime 和配置条件仍会决定哪些工具可见。非空对象可以收窄工具可用范围，并配置调用规则。`allow` 和 `deny` 选择暴露哪些工具，
 `permissions` 可以要求调用前审批。见[权限策略](./permissions.md)。

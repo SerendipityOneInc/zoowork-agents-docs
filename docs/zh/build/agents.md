@@ -2,7 +2,7 @@
 title: Agents
 description: 创建、更新和管理带版本的 Agent，并设置模型 thinking 档位。
 source: /en/build/agents
-source_hash: b5b41af86246c7210457dac0cbf3e79681fe4b45e25df3b257fa02c349115d3f
+source_hash: 20b4da6fc068645d4a736b84d3e337ac46c4c30fa596cb93037b7606d81f9afd
 ---
 
 # Agents
@@ -455,6 +455,7 @@ API 页码从 1 开始，每页 100 条。分页不提供快照保证：并发�
 | `include_global_skills` | boolean | 默认 `true`。设为 `false` 会关闭自动挂载的 global Skills，但保留显式安装的 Skills。这个设置在后续 update 和 rerender 后仍然保留。`skills` 为 `[]` 或有条目带 `name` 时，这个字段不起作用。 |
 | `labels` | `Record<string, string>` | 你自己的键值标签。可以用 `listAgents({ labels })` 过滤。 |
 | `tool_policy` | object | `{}` 表示 policy 不额外限制工具；runtime 和配置条件仍然适用。policy 字段支持精确名称、全局 `*` 和一个末尾 `prefix*`；`alsoAllow` 仍然只支持精确名称。见[工具](./tools.md)。 |
+| `browser` | object | 顶层托管浏览器声明，值为 `{}`。见[配置托管浏览器](#managed-browser-config)。 |
 | `sandbox.scope` | `'agent' \| 'session'` | 沙箱 runtime 是在 Agent 的 Sessions 之间共享，还是每个 Session 建一个。默认 `agent`。持久化 workspace 仍属于 Agent。见[云沙箱参考](./cloud-sandbox-reference.md)。 |
 | `mcp` | array | 远程 MCP Server 声明，包括加载方式、运行时 context 和审批策略。见 [MCP Server](./mcp.md)和[权限策略](./permissions.md)。 |
 | `custom_tools` | array | 由你的应用执行的工具；run 等待应用返回结果。见[工具](./tools.md#应用执行的自定义工具)。 |
@@ -463,6 +464,16 @@ API 页码从 1 开始，每页 100 条。分页不提供快照保证：并发�
 创建时的 `skills` 会安装 Skills，但创建回执和 `getAgent().declared` 不回显安装关系。
 用 `listAgentSkills(agentId)` 确认。`environment_id` 和 `environment_version` 也可用于创建；
 解析规则见 [Environments](./environments.md)。
+
+## 配置托管浏览器 {#managed-browser-config}
+
+对于直接配置的 Agent，在配置最外层加入 `browser`。可以用通用的 Agent 配置更新请求提交：
+
+```ts
+await client.updateAgent(agentId, { browser: {} })
+```
+
+通过 Agent 的[工具策略](./tools.md#narrowing-the-tool-set-with-tool-policy)允许或禁用 `browser`。部署条件和人工接管方式见[托管浏览器](./tools.md#managed-browser)。
 
 ## 设置 thinking 档位
 

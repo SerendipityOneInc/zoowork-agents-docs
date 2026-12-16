@@ -1,5 +1,5 @@
 ---
-description: Read Session state and transcripts, retrieve run output, list Sessions, and archive or delete them.
+description: Read Session state and transcripts, change the model or thinking level for the next turn, retrieve run output, and manage Session lifecycle.
 ---
 
 # Session operations
@@ -87,6 +87,65 @@ acceptance, rather than proving the run has resumed or the tool has executed.
 
 Responses may carry additional fields beyond those listed. Ignore what you do not recognize
 rather than failing on it.
+
+## Change a Session's model or thinking level {#session-model}
+
+Use these methods to change one writable Session. A saved selection applies from the next
+turn. The Agent configuration and other Sessions keep their settings.
+
+Read `writable`, `available_models`, and the two versions before showing or saving a choice.
+Use the IDs and supported levels in `available_models`. This example assumes your user has
+selected a model and a level from that list.
+
+::: code-group
+
+```ts [TypeScript]
+const state = await client.getSessionModel(agentId, sessionId)
+const target = state.available_models.find(model => model.id === chosenModelId)
+if (state.writable && target?.thinking.levels.includes(chosenLevel)) {
+  await client.updateSessionModel(agentId, sessionId, {
+    expected_selection_version: state.selection_version,
+    expected_config_version: state.config_version,
+    model_id: target.id,
+    thinking: chosenLevel,
+  })
+}
+```
+
+```python [Python]
+state = await client.get_session_model(agent_id, session_id)
+target = next((m for m in state["available_models"] if m["id"] == chosen_model_id), None)
+if state["writable"] and target and chosen_level in target["thinking"]["levels"]:
+    await client.update_session_model(agent_id, session_id, {
+        "expected_selection_version": state["selection_version"],
+        "expected_config_version": state["config_version"],
+        "model_id": target["id"],
+        "thinking": chosen_level,
+    })
+```
+
+:::
+
+| What to change | Fields to send with both versions |
+|---|---|
+| Select a model | Send `model_id` with the chosen ID. When you switch models and omit `thinking`, the Session clears its own level and uses the new model's default. |
+| Set only a thinking level | Omit `model_id` and send `thinking`. Setting a level also fixes the current model for this Session. If the Session follows an `auto` Agent and has no selected model, send a model ID with the level. |
+| Clear the Session's thinking level | Omit `model_id` and send `thinking: null` (`None` in Python). The Session keeps its model selection. A fixed model uses its own default level. A Session that follows the Agent keeps following it. |
+| Follow the Agent again | Send `model_id: null` (`None` in Python) and omit `thinking` or set it to null. This restores the Agent's model and thinking behavior. |
+
+When `writable` is false, inspect `unavailable_reason`. Archived Sessions, read-only
+Sessions such as child Sessions and Sessions pinned to a configuration version, Sessions
+with restricted Vault profiles, and Sessions bound to a subscription model cannot be
+changed. An explicit `runtime_mode: "active"` at creation pins the Session.
+
+A `409 task_model_changed` means the Session selection or Agent configuration changed.
+Read again, compare the current setup with the intended choice, and recheck writability and
+model options. If the change is still needed, resubmit with both fresh versions. If a response
+was lost, check whether the earlier write already took effect before sending another one.
+
+The SDK's read and write scenarios were verified in staging. Next-turn behavior is defined
+by the service contract. See [Models](../reference/models.md#thinking-capabilities)
+for the catalog's thinking capabilities.
 
 ## The transcript: `getSession({ history: true })`
 

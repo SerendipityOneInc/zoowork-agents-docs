@@ -177,6 +177,9 @@ sends no header.
 | `put_agent_skill(agent_id, skill_id, *, enabled=True, version_pin=None)` | `JsonObject` | Creates or updates an assignment for a Skill visible to the key. |
 | `delete_agent_skill(agent_id, skill_id)` | `None` | Deletes an explicit Skill assignment. |
 
+- [Share and install Agents](#agent-sharing)
+- [Agent Apps](#agent-apps)
+
 **Channels (deprecated)**
 
 Channels are deprecated; new integrations should
@@ -217,6 +220,8 @@ deployment verification and the complete workflow.
 |---|---|---|
 | `create_session(agent_id, session=None, *, idempotency_key=None)` | `JsonObject` | Opens a Session. Requires a running Agent, else `409 agent_not_running`. |
 | `get_session(agent_id, session_id, *, history=False, limit=None)` | `JsonObject` | Reads a Session, optionally with the at-rest transcript. |
+| `get_session_model(agent_id, session_id)` | `SessionModel` | Reads the Session model, thinking level, writable options, and both versions. |
+| `update_session_model(agent_id, session_id, update)` | `SessionModel` | Updates the model or thinking for the [next turn](../build/session-operations.md#session-model). |
 | `list_sessions(agent_id, *, page=None)` | `list[JsonObject]` | One page of the legacy numeric-page lane, newest first. |
 | `list_session_page(agent_id, *, cursor="sls1:0", ...)` | [`SessionListPage`](#sessionlistpage) | One page of the filtered cursor lane. |
 | `archive_session(agent_id, session_id)` | `JsonObject` | Stamps `archived_at`; later writes are `409 session_archived`. |
@@ -2444,6 +2449,40 @@ against it or build a URL by hand. `__version__` is the installed package versio
 
 Session metadata is set when you call `create_session()`;
 `PATCH /agents/{id}/sessions/{sid}` returns `405`.
+
+## Share and install Agents {#agent-sharing}
+
+Use Project API keys. See [Share and install Agents](../build/agent-sharing.md) for
+publication and installation preconditions and the recipient update flow.
+
+| Method | Returns | What it does |
+|---|---|---|
+| `publish_build(agent_id, *, revision_id, expected_shared_revision_id)` | `PublishedBuild` | Publishes the active Build revision. |
+| `create_share_link(agent_id, *, idempotency_key)` | `ShareLinkCreated` | Creates a link and returns the token on initial creation. |
+| `list_share_links(agent_id)` | `list[ShareLink]` | Lists link IDs and revocation times. |
+| `revoke_share_link(agent_id, share_id)` | `None` | Revokes the link. |
+| `preview_install(token)` | `AgentInstallPreview` | Reads the current published revision before installation. |
+| `install_shared_agent(token, *, expected_source_revision_id, idempotency_key)` | `InstalledAgent` | Installs a read-only copy in the recipient Project. |
+| `list_installed_agents(*, update_available=None, cursor=None, limit=None)` | `InstalledAgentPage` | Pages through copies, optionally filtering for available updates. |
+| `update_installed_agent(agent_id, *, target_source_revision_id, expected_local_revision_id, idempotency_key, confirm_rebuild=False, expected_config_version=None)` | `InstalledAgentUpdateStatus` | Applies an approved source revision to the copy. |
+| `get_update_status(agent_id)` | `InstalledAgentUpdateStatus` | Reads update status for the installed Agent. |
+
+## Agent Apps {#agent-apps}
+
+Use `client.apps` on your backend with a Project API key. Apps must be enabled for
+the organization. See [Build and embed Agent Apps](../build/agent-apps.md) for viewer
+roles, iframe origins, and session lifetimes.
+
+| Method | Returns | What it does |
+|---|---|---|
+| `apps.list(*, cursor=None, limit=None)` | `AppPage[AppRecord]` | Lists apps in the Project. |
+| `apps.get(app_id)` | `AppRecord` | Reads app status and the live version. |
+| `apps.versions(app_id, *, cursor=None, limit=None)` | `AppPage[AppVersion]` | Lists the app's versions. |
+| `apps.go_live(app_id, version, *, idempotency_key)` | `AppRecord` | Makes a version live. |
+| `apps.preview_sessions.create(app_id, input, *, idempotency_key)` | `AppSessionLink` | Creates a preview session. |
+| `apps.viewer_sessions.create(app_id, input, *, idempotency_key)` | `AppSessionLink` | Issues an embed URL for a viewer or contributor. |
+| `apps.viewer_sessions.revoke(app_id, session_id, *, idempotency_key)` | `AppAcknowledgement` | Revokes a viewer or preview session. |
+| `apps.data.get(app_id, collection, document_id)` | `AppDocument` | Reads a document in an app collection. |
 
 ## Next {#next}
 

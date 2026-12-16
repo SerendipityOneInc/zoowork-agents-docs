@@ -1,8 +1,8 @@
 ---
 lang: zh-CN
-description: 读取 Session 状态和 transcript，获取 run output，列出、归档或删除 Session。
+description: 读取 Session 状态与记录，修改下一回合的模型或 thinking 档位，获取 run output，管理 Session 生命周期。
 source: /en/build/session-operations
-source_hash: 3a2f44df914f8881039b97551a516a7340aa0b6029186243308bff66c0743b21
+source_hash: e60fb7b3526366900e03e8fd756a0f74d80db94dff4d84eb0108726c56fee01c
 ---
 
 # Session 操作
@@ -80,6 +80,61 @@ curl "$ZOOWORK_BASE_URL/agents/$AGENT_ID/sessions/$SESSION_ID" \
 审批和应用执行的 custom tool 共用同一个等待状态。不要认为每个 `awaiting_approval` 都需要权限决策。resolve 返回 202 只确认请求被接受，不证明 run 已恢复或工具已执行。
 
 响应里可能带有上表之外的字段。遇到不认识的就忽略，不要因此报错。
+
+## 修改 Session 的模型或 thinking 档位 {#session-model}
+
+这组方法只修改一个可写的 Session，保存后的设置从下一回合起生效。Agent 配置和其他
+Session 的设置保持原样。
+
+先读取 `writable`、`available_models` 和两个版本号，再展示或保存选项。使用
+`available_models` 提供的模型 ID 和支持的档位。下面的示例假设用户已从列表中选好了模型和档位。
+
+::: code-group
+
+```ts [TypeScript]
+const state = await client.getSessionModel(agentId, sessionId)
+const target = state.available_models.find(model => model.id === chosenModelId)
+if (state.writable && target?.thinking.levels.includes(chosenLevel)) {
+  await client.updateSessionModel(agentId, sessionId, {
+    expected_selection_version: state.selection_version,
+    expected_config_version: state.config_version,
+    model_id: target.id,
+    thinking: chosenLevel,
+  })
+}
+```
+
+```python [Python]
+state = await client.get_session_model(agent_id, session_id)
+target = next((m for m in state["available_models"] if m["id"] == chosen_model_id), None)
+if state["writable"] and target and chosen_level in target["thinking"]["levels"]:
+    await client.update_session_model(agent_id, session_id, {
+        "expected_selection_version": state["selection_version"],
+        "expected_config_version": state["config_version"],
+        "model_id": target["id"],
+        "thinking": chosen_level,
+    })
+```
+
+:::
+
+| 修改目的 | 随两个版本号一起发送的字段 |
+|---|---|
+| 选择模型 | 通过 `model_id` 传入所选模型 ID。切换模型时省略 `thinking`，会清除 Session 自己的档位，使用新模型的默认档位。 |
+| 只设置 thinking 档位 | 省略 `model_id` 并发送 `thinking`。设置档位也会为当前 Session 固定当前模型。如果 Session 跟随 `auto` Agent 且尚未选择模型，需要同时提交模型 ID。 |
+| 清除 Session 的 thinking 档位 | 省略 `model_id`，发送 `thinking: null`（Python 中为 `None`）。Session 保留模型选择。固定了模型的 Session 使用该模型的默认档位，跟随 Agent 的 Session 继续跟随。 |
+| 恢复跟随 Agent | 发送 `model_id: null`（Python 中为 `None`），省略 `thinking` 或将其置空。Session 重新跟随 Agent 的模型和 thinking 设置。 |
+
+`writable` 为 false 时，查看 `unavailable_reason`。归档 Session、只读 Session（例如子
+Session 或固定至配置版本的 Session）、使用受限 Vault profile 的 Session，以及绑定订阅模型的
+Session 都无法修改。创建时显式指定 `runtime_mode: "active"` 会固定配置版本。
+
+收到 `409 task_model_changed` 表示 Session 选择或 Agent 配置已变更。重新读取状态，对照
+原定修改，复查可写性和模型选项。仍需修改时，带上两个新版本号提交。如果写入响应丢失，
+再次提交前先确认上一次写入是否已生效。
+
+SDK 的读写场景已在预发布环境验证。下一回合的生效行为以服务契约为准。
+模型支持的档位见[读取 thinking 能力](../reference/models.md#thinking-capabilities)。
 
 ## 对话记录：`getSession({ history: true })` {#the-transcript-getsession-history-true}
 

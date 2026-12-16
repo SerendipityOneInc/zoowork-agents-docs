@@ -231,6 +231,8 @@ interface PageSet {
   sessionOperations: string
   integrateProduct: string
   agents: string
+  agentSharing: string
+  agentApps: string
   sessions: string
   events: string
   channels: string
@@ -279,6 +281,8 @@ const EN: PageSet = {
   sessionOperations: 'Session operations',
   integrateProduct: 'Integrate your product',
   agents: 'Agent configuration',
+  agentSharing: 'Share and install Agents',
+  agentApps: 'Build and embed Agent Apps',
   sessions: 'Start a session',
   events: 'Events and streaming responses',
   channels: 'Connect chat channels (deprecated)',
@@ -327,6 +331,8 @@ const ZH: PageSet = {
   sessionOperations: 'Session 操作',
   integrateProduct: '集成到产品',
   agents: 'Agent 配置',
+  agentSharing: '分享与安装 Agent',
+  agentApps: '构建与嵌入 Agent Apps',
   sessions: '启动 Session',
   events: '事件与流式响应',
   channels: '连接聊天渠道（已弃用）',
@@ -427,6 +433,8 @@ function sidebar(t: PageSet, base: string): DefaultTheme.SidebarItem[] {
     {
       text: t.integrateProduct,
       items: [
+        { text: t.agentSharing, link: `${base}/build/agent-sharing` },
+        { text: t.agentApps, link: `${base}/build/agent-apps` },
         { text: t.channels, link: `${base}/build/channels` },
         { text: t.perUserAgents, link: `${base}/build/per-user-agents` },
       ],

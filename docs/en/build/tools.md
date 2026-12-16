@@ -1,5 +1,5 @@
 ---
-description: Configure built-in tools, hand work to other Sessions and Agents, generate images, video and speech, connect tools executed by your application, and observe their results.
+description: Configure built-in tools, use the managed browser, hand work to other Sessions and Agents, generate images, video and speech, connect tools executed by your application, and observe their results.
 ---
 
 # Tools
@@ -21,6 +21,7 @@ access and network requests remain subject to their respective limits.
 |---|---|---|
 | Files and commands in the sandbox | `read`, `glob`, `grep`, `write`, `edit`, `apply_patch`, `exec`, `process` | [Files, commands, and the web](#files-commands-and-the-web) |
 | The web | `web_fetch`, `web_search`, `web_image_search` | [Files, commands, and the web](#files-commands-and-the-web) |
+| Interactive web pages | `browser` | [Managed browser](#managed-browser) |
 | Earlier conversation, other Sessions, and other Agents | `session_search`, `agents_list`, `sessions_spawn`, `sessions_send`, `sessions_list`, `sessions_history` | [Hand work to other Sessions and Agents](#hand-work-to-other-sessions-and-agents) |
 | Memory | `memory_create`, `memory_search`, `memory_update`, `memory_delete` | [Memory](./memory.md) |
 | Files for your application | `deliver_files` | [Files and artifacts](./files.md) |
@@ -56,6 +57,26 @@ interface: do not read them from your commands or scripts, and do not use them t
 or other platform services. Model calls made that way are not recorded in the Agent's runs. To
 generate images, video, or speech, ask the Agent to use the
 [media generation tools](#media-generation-tools).
+
+### Managed browser {#managed-browser}
+
+To configure an Agent for managed browsing, declare `browser: {}` at the top level of
+its [Agent configuration](./agents.md#managed-browser-config). The deployment must provide
+managed browsing, and the Agent's `tool_policy` must admit `browser`. Ask the Agent in a
+Session to open a page, inspect it, or interact with it.
+
+When a site needs a person to sign in or solve a CAPTCHA, the Agent can use
+`browser` with `action: "handoff"` to return a short-lived link. Open it to take over the
+same managed browser, complete the step, and tell the Agent when it can continue.
+
+::: warning Treat the handoff link as a credential
+Anyone with the active link can access the browser session. Send it only to the person
+taking over, and keep it out of logs and shared channels.
+:::
+
+The [Chromium and Playwright tools in the cloud sandbox](./cloud-sandbox-reference.md#browser-automation)
+run scripts inside the sandbox with its own network and browser state. The `browser` tool
+works in a separate managed browser and provides the human handoff flow described above.
 
 ### Hand work to other Sessions and Agents {#hand-work-to-other-sessions-and-agents}
 

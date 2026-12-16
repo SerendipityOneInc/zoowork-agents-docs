@@ -35,7 +35,7 @@ Requests that take a `zoowork.Object` use the API's original JSON field names. A
 `nil` is sent as JSON `null`. Leave it out to omit the field. JSON responses represented as
 `Object` keep fields added by the service and decode numbers as `json.Number`.
 
-## Client methods
+## Client methods {#client-methods}
 
 Run `go doc github.com/SerendipityOneInc/zoowork-sdk-go.Client` for method signatures.
 Use the linked guides for request and response fields, limits, and availability.
@@ -43,8 +43,8 @@ Use the linked guides for request and response fields, limits, and availability.
 | Task | Methods |
 | --- | --- |
 | [Configure and start an Agent](../build/agents.md) | `CreateAgent`, `ListAgents`, `IterAgents`, `IterAgentPages`, `GetAgent`, `UpdateAgent`, `DeleteAgent`, `StartAgent`, `StopAgent`, `WaitUntilRunning`, `GetSystemPrompt`, `PreviewSystemPrompt`, `UpgradeSystemPrompt` |
-| Build and apply an Agent | `CreateBuildAgent`, `GetBuild`, `OpenBuildSession`, `GetBuildRun`, `RetryBuildApply`, `PublishBuild` |
-| Share, install, or update an Agent | `CreateShareLink`, `ListShareLinks`, `RevokeShareLink`, `PreviewInstall`, `InstallSharedAgent`, `ListInstalledAgents`, `UpdateInstalledAgent`, `GetUpdateStatus` |
+| Build and apply an Agent | `CreateBuildAgent`, `GetBuild`, `OpenBuildSession`, `GetBuildRun`, `RetryBuildApply` |
+| Share, install, or update an Agent | `PublishBuild`, `CreateShareLink`, `ListShareLinks`, `RevokeShareLink`, `PreviewInstall`, `InstallSharedAgent`, `ListInstalledAgents`, `UpdateInstalledAgent`, `GetUpdateStatus` |
 | Inspect saved Build revisions | `ListRevisions`, `GetRevisionDiff` |
 | [Choose a model](./models.md) | `ListModels` |
 | [Connect a channel](../build/channels.md) (deprecated) | `ListChannels`, `AddChannel`, `UpdateChannel`, `RemoveChannel`, `StartChannelSetup`, `PollChannelSetup`, `CancelChannelSetup`, `WaitForChannelSetup`, and the corresponding `FeishuSetup` helpers |
@@ -73,6 +73,15 @@ Read the Session's model settings with `GetSessionModel`. Pass its `selection_ve
 `config_version` to `UpdateSessionModel` as `expected_selection_version` and
 `expected_config_version`. Set `model_id` to `nil` to restore the Agent's model and thinking
 settings. Updates apply to the next turn.
+
+See [Share and install Agents](../build/agent-sharing.md) for the publisher and recipient
+workflows, and [Session model](../build/session-operations.md#session-model) for model
+and thinking updates.
+
+## Agent Apps {#agent-apps}
+
+Go SDK v0.4.0 has no Apps client methods. Use the [Apps Project API workflow](../build/agent-apps.md#embed-an-app)
+with the TypeScript or Python SDK.
 
 ## Event and webhook helpers
 
