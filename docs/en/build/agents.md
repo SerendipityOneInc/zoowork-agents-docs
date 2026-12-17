@@ -491,6 +491,7 @@ continuation, and migrating array callers.
 | `include_global_skills` | boolean | Defaults to `true`. Set `false` to disable automatic global Skills while keeping explicitly installed Skills. The setting persists across later updates and rerenders. It has no effect when `skills` is `[]` or has an entry with `name`. |
 | `labels` | `Record<string, string>` | Your own key-value tags. Filterable with `listAgents({ labels })`. |
 | `tool_policy` | object | `{}` adds no policy restriction; runtime and configuration gates still apply. Exact names, global `*`, and one trailing `prefix*` are supported in the policy fields; `alsoAllow` remains exact-only. See [Tools](./tools.md). |
+| `browser` | object | Top-level managed browser declaration. Use `{}`. See [Configure managed browsing](#managed-browser-config). |
 | `sandbox.scope` | `'agent' \| 'session'` | Whether the sandbox runtime is shared across sessions or created per session. Defaults to `agent`. The persisted workspace still belongs to the Agent. See [Cloud sandbox](./cloud-sandbox-reference.md). |
 | `mcp` | array | Remote MCP server declarations, including exposure, runtime context, and approval policies. See [MCP servers](./mcp.md) and [Permission policies](./permissions.md). |
 | `custom_tools` | array | Tools your application executes while the run waits for a result. See [Tools](./tools.md#application-executed-custom-tools). |
@@ -499,6 +500,19 @@ continuation, and migrating array callers.
 `skills` at create time installs Skills, but the create receipt and `getAgent().declared` do
 not echo the assignments. Confirm them with `listAgentSkills(agentId)`.
 `environment_id` and `environment_version` are also supported; see [Environments](./environments.md).
+
+## Configure managed browsing {#managed-browser-config}
+
+For an Agent you configure directly, add the top-level `browser` section. You can
+set it through the generic Agent configuration request:
+
+```ts
+await client.updateAgent(agentId, { browser: {} })
+```
+
+Use the Agent's [tool policy](./tools.md#narrowing-the-tool-set-with-tool-policy) to allow
+or deny `browser`. See [Managed browser](./tools.md#managed-browser) for deployment
+requirements and human handoff.
 
 ## Set the thinking level
 

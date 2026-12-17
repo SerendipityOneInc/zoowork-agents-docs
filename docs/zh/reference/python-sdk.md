@@ -2,7 +2,7 @@
 title: Python SDK 参考
 description: 查询公共 API 的 Python SDK client 方法、签名、导出类型、event 与 webhook helper，以及错误类。
 source: /en/reference/python-sdk
-source_hash: a4e2b140b1904e529239c215032181a476c9a90e6cf307b454897393adee3c37
+source_hash: 8576d7e131bae2d7017af40f25931257f25c3e9f8198d2ac3eccb79400d449c5
 ---
 
 # Python SDK 参考
@@ -150,6 +150,9 @@ SDK 从不重试请求。非 2xx 响应抛 [`ZooworkError`](#errors)。带 `idem
 | `put_agent_skill(agent_id, skill_id, *, enabled=True, version_pin=None)` | `JsonObject` | 为 key 可见的 Skill 创建或更新 assignment。 |
 | `delete_agent_skill(agent_id, skill_id)` | `None` | 删除显式的 Skill assignment。 |
 
+- [分享与安装 Agent](#agent-sharing)
+- [Agent Apps](#agent-apps)
+
 **Channels（已弃用）**
 
 渠道已弃用，新的集成应[由后端接入聊天平台](../build/sessions.md#chat-platforms)。每个 Agent 在每个平台上有一个连接。不传 `account`，或者传 `"default"`；其他名称返回 `400 channel.account_invalid`。见 [Channels](../build/channels.md) 和 [Channel 方法](#channel-methods)。
@@ -183,6 +186,8 @@ SDK 从不重试请求。非 2xx 响应抛 [`ZooworkError`](#errors)。带 `idem
 |---|---|---|
 | `create_session(agent_id, session=None, *, idempotency_key=None)` | `JsonObject` | 创建 Session。要求 Agent 正在运行，否则返回 `409 agent_not_running`。 |
 | `get_session(agent_id, session_id, *, history=False, limit=None)` | `JsonObject` | 读取 Session，可选附带落盘的 transcript。 |
+| `get_session_model(agent_id, session_id)` | `SessionModel` | 读取 Session 的模型、thinking 档位、可写选项和两个版本号。 |
+| `update_session_model(agent_id, session_id, update)` | `SessionModel` | 修改[下一回合](../build/session-operations.md#session-model)的模型或 thinking 档位。 |
 | `list_sessions(agent_id, *, page=None)` | `list[JsonObject]` | 旧版数字分页通道的一页，最新的在前。 |
 | `list_session_page(agent_id, *, cursor="sls1:0", ...)` | [`SessionListPage`](#sessionlistpage) | 带过滤的 cursor 通道的一页。 |
 | `archive_session(agent_id, session_id)` | `JsonObject` | 写入 `archived_at`；之后的写操作返回 `409 session_archived`。 |
@@ -2079,6 +2084,37 @@ from zoowork import (
 这些就是 `zoowork.__all__` 中的全部名称。`DEFAULT_BASE_URL` 是公共 gateway 的地址，可被 `ZOOWORK_BASE_URL` 和 `base_url` 参数覆盖；导出它是为了方便比较，或手动拼 URL。`__version__` 是已安装的 package 版本。
 
 Session metadata 在调用 `create_session()` 时设置；`PATCH /agents/{id}/sessions/{sid}` 返回 `405`。
+
+## 分享与安装 Agent {#agent-sharing}
+
+使用 Project API key。发布与安装的前置条件、安装方确认更新的流程见[分享与安装 Agent](../build/agent-sharing.md)。
+
+| 方法 | 返回 | 用途 |
+|---|---|---|
+| `publish_build(agent_id, *, revision_id, expected_shared_revision_id)` | `PublishedBuild` | 发布已生效的 Build 修订。 |
+| `create_share_link(agent_id, *, idempotency_key)` | `ShareLinkCreated` | 创建分享链接，首次创建时返回 token。 |
+| `list_share_links(agent_id)` | `list[ShareLink]` | 列出链接 ID 和撤销时间。 |
+| `revoke_share_link(agent_id, share_id)` | `None` | 撤销指定链接。 |
+| `preview_install(token)` | `AgentInstallPreview` | 安装前读取当前发布的源修订。 |
+| `install_shared_agent(token, *, expected_source_revision_id, idempotency_key)` | `InstalledAgent` | 在安装方 Project 中安装只读副本。 |
+| `list_installed_agents(*, update_available=None, cursor=None, limit=None)` | `InstalledAgentPage` | 分页列出副本，可筛选有可用更新的条目。 |
+| `update_installed_agent(agent_id, *, target_source_revision_id, expected_local_revision_id, idempotency_key, confirm_rebuild=False, expected_config_version=None)` | `InstalledAgentUpdateStatus` | 将已确认的源修订应用到副本。 |
+| `get_update_status(agent_id)` | `InstalledAgentUpdateStatus` | 读取已安装 Agent 的更新状态。 |
+
+## Agent Apps {#agent-apps}
+
+在后端使用 Project API key 调用 `client.apps`，组织需要启用 Apps。观看角色、iframe 的源和会话有效期见[构建与嵌入 Agent Apps](../build/agent-apps.md)。
+
+| 方法 | 返回 | 用途 |
+|---|---|---|
+| `apps.list(*, cursor=None, limit=None)` | `AppPage[AppRecord]` | 分页列出 Project 中的应用。 |
+| `apps.get(app_id)` | `AppRecord` | 读取应用状态与已上线版本。 |
+| `apps.versions(app_id, *, cursor=None, limit=None)` | `AppPage[AppVersion]` | 分页列出应用版本。 |
+| `apps.go_live(app_id, version, *, idempotency_key)` | `AppRecord` | 将指定版本上线。 |
+| `apps.preview_sessions.create(app_id, input, *, idempotency_key)` | `AppSessionLink` | 签发预览会话。 |
+| `apps.viewer_sessions.create(app_id, input, *, idempotency_key)` | `AppSessionLink` | 为 viewer 或 contributor 签发嵌入链接。 |
+| `apps.viewer_sessions.revoke(app_id, session_id, *, idempotency_key)` | `AppAcknowledgement` | 撤销观看会话或预览会话。 |
+| `apps.data.get(app_id, collection, document_id)` | `AppDocument` | 读取应用集合中的一份文档。 |
 
 ## 下一步 {#next}
 

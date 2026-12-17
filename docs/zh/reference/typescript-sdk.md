@@ -2,7 +2,7 @@
 title: TypeScript SDK 参考
 description: 查询公共 API 的 TypeScript SDK 方法、thinking 类型、helper 和错误类。
 source: /en/reference/typescript-sdk
-source_hash: 285c262b0c9996eca59a2430accb79e41b678b5415de14073c4fc5e9962f7dbe
+source_hash: cd5d0eb9e7f64601e9dc905ac288cff4b01cc50489b7989192c76200ce48cf2b
 ---
 
 # TypeScript SDK 参考
@@ -139,6 +139,9 @@ auth: { apiKey: process.env.ZOOWORK_API_KEY! }
 | `putAgentSkill(agentId, skillId, opts?)` | `Promise<{ config_version?: number; warnings?: string[] }>` | 为 key 可见的 Skill 创建或更新 assignment。见 [Skills](../build/skills.md)。 |
 | `deleteAgentSkill(agentId, skillId)` | `Promise<void>` | 卸载一个 skill。 |
 
+- [分享与安装 Agent](#agent-sharing)
+- [Agent Apps](#agent-apps)
+
 **渠道（已弃用）**
 
 渠道已弃用，新的集成应[由后端接入聊天平台](../build/sessions.md#chat-platforms)。每个 Agent 在每个平台上有一个连接。不传 `account`，或者传 `'default'`；其他名称返回 `400 channel.account_invalid`。见[渠道](../build/channels.md)。
@@ -172,6 +175,8 @@ auth: { apiKey: process.env.ZOOWORK_API_KEY! }
 |---|---|---|
 | `createSession(agentId, input, idempotencyKey?)` | `Promise<SessionRecord>` | 开一个 session。要求 agent 处于运行状态，否则 `409 agent_not_running`。 |
 | `getSession(agentId, sessionId, opts?)` | `Promise<SessionRecord>` | 读取一个 session，可选带上落盘的会话记录。 |
+| `getSessionModel(agentId, sessionId)` | `Promise<SessionModel>` | 读取 Session 的模型、thinking 档位、可写选项和两个版本号。 |
+| `updateSessionModel(agentId, sessionId, update)` | `Promise<SessionModel>` | 修改[下一回合](../build/session-operations.md#session-model)的模型或 thinking 档位。 |
 | `listSessions(agentId, opts?)` | `Promise<SessionRecord[]>` | 通过旧的数字分页通道列出一个 agent 的 session：按 `updated_at` 从新到旧，每页 50 条，`page` 从 1 开始。每一行都包含 `run_status`，但不包含 `status`。 |
 | `listSessionPage(agentId, opts?)` | `Promise<SessionListPage>` | 选择带 filter 的 cursor 通道。第一次不传 cursor（SDK 会发送 `sls1:0`），之后传 `next_cursor`；`limit` 为 1–100。支持排除 channel、包含 surface、runtime mode、archive 和 deleted tombstone filter。cursor 不透明，并绑定 agent 和完整 filter scope。 |
 | `archiveSession(agentId, sessionId)` | `Promise<{ session_id?: string; archived: boolean }>` | 盖上 `archived_at`。之后写入返回 `409 session_archived`，读取照常。先中断正在跑的回合。 |
@@ -1809,6 +1814,37 @@ import {
 
 这就是全部公开接口。Session metadata 在调用 `createSession()` 时写入；
 `PATCH /agents/{id}/sessions/{sid}` 返回 `405`。
+
+## 分享与安装 Agent {#agent-sharing}
+
+使用 Project API key。发布与安装的前置条件、安装方确认更新的流程见[分享与安装 Agent](../build/agent-sharing.md)。
+
+| 方法 | 返回 | 用途 |
+|---|---|---|
+| `publishBuild(agentId, { revision_id, expected_shared_revision_id })` | `Promise<PublishedBuild>` | 发布已生效的 Build 修订。 |
+| `createShareLink(agentId, idempotencyKey)` | `Promise<ShareLinkCreated>` | 创建分享链接，首次创建时返回 token。 |
+| `listShareLinks(agentId)` | `Promise<ShareLink[]>` | 列出链接 ID 和撤销时间。 |
+| `revokeShareLink(agentId, shareId)` | `Promise<void>` | 撤销指定链接。 |
+| `previewInstall(token)` | `Promise<AgentInstallPreview>` | 安装前读取当前发布的源修订。 |
+| `installSharedAgent(token, expectedSourceRevisionId, idempotencyKey)` | `Promise<InstalledAgent>` | 在安装方 Project 中安装只读副本。 |
+| `listInstalledAgents(input?)` | `Promise<InstalledAgentPage>` | 分页列出副本，可筛选有可用更新的条目。 |
+| `updateInstalledAgent(agentId, input, idempotencyKey)` | `Promise<InstalledAgentUpdateStatus>` | 将已确认的源修订应用到副本。 |
+| `getUpdateStatus(agentId)` | `Promise<InstalledAgentUpdateStatus>` | 读取已安装 Agent 的更新状态。 |
+
+## Agent Apps {#agent-apps}
+
+在后端使用 Project API key 调用 `client.apps`，组织需要启用 Apps。观看角色、iframe 的源和会话有效期见[构建与嵌入 Agent Apps](../build/agent-apps.md)。
+
+| 方法 | 返回 | 用途 |
+|---|---|---|
+| `apps.list(options?)` | `Promise<AppPage<AppRecord>>` | 分页列出 Project 中的应用。 |
+| `apps.get(appId)` | `Promise<AppRecord>` | 读取应用状态与已上线版本。 |
+| `apps.versions(appId, options?)` | `Promise<AppPage<AppVersion>>` | 分页列出应用版本。 |
+| `apps.goLive(appId, version, idempotencyKey)` | `Promise<AppRecord>` | 将指定版本上线。 |
+| `apps.previewSessions.create(appId, input, idempotencyKey)` | `Promise<AppSessionLink>` | 签发预览会话。 |
+| `apps.viewerSessions.create(appId, input, idempotencyKey)` | `Promise<AppSessionLink>` | 为 viewer 或 contributor 签发嵌入链接。 |
+| `apps.viewerSessions.revoke(appId, sessionId, idempotencyKey)` | `Promise<AppAcknowledgement>` | 撤销观看会话或预览会话。 |
+| `apps.data.get(appId, collection, documentId)` | `Promise<AppDocument>` | 读取应用集合中的一份文档。 |
 
 ## 下一步
 

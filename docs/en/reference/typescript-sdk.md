@@ -138,6 +138,9 @@ the wire nests under an agent - sessions, events, approvals, schedules, `wake`, 
 | `putAgentSkill(agentId, skillId, opts?)` | `Promise<{ config_version?: number; warnings?: string[] }>` | Creates or updates an assignment for a Skill visible to the key. See [Skills](../build/skills.md). |
 | `deleteAgentSkill(agentId, skillId)` | `Promise<void>` | Detaches a skill. |
 
+- [Share and install Agents](#agent-sharing)
+- [Agent Apps](#agent-apps)
+
 **Channels (deprecated)**
 
 Channels are deprecated; new integrations should [connect the chat platform from their backend](../build/sessions.md#chat-platforms). Each Agent has one connection per platform. Omit `account`, or pass `'default'`; other names return `400 channel.account_invalid`. See [Channels](../build/channels.md).
@@ -171,6 +174,8 @@ On deployments with Project-key registry support, named Project keys create and 
 |---|---|---|
 | `createSession(agentId, input, idempotencyKey?)` | `Promise<SessionRecord>` | Opens a session. Requires a running agent, else `409 agent_not_running`. |
 | `getSession(agentId, sessionId, opts?)` | `Promise<SessionRecord>` | Reads a session, optionally with the at-rest transcript. |
+| `getSessionModel(agentId, sessionId)` | `Promise<SessionModel>` | Reads the Session model, thinking level, writable options, and both versions. |
+| `updateSessionModel(agentId, sessionId, update)` | `Promise<SessionModel>` | Updates the model or thinking for the [next turn](../build/session-operations.md#session-model). |
 | `listSessions(agentId, opts?)` | `Promise<SessionRecord[]>` | One agent's sessions through the legacy numeric-page lane: newest first by `updated_at`, 50 per page, `page` 1-based. Each row carries `run_status` and omits `status`. |
 | `listSessionPage(agentId, opts?)` | `Promise<SessionListPage>` | Selects the filtered cursor lane. Start without a cursor (the SDK sends `sls1:0`), then pass `next_cursor`; `limit` is 1–100. Supports channel exclusion, surface inclusion, runtime-mode, archive, and deleted-tombstone filters. Cursors are opaque and bound to the agent and complete filter scope. |
 | `archiveSession(agentId, sessionId)` | `Promise<{ session_id?: string; archived: boolean }>` | Stamps `archived_at`. Afterwards writes are `409 session_archived` while reads keep working. Interrupt an in-flight run first. |
@@ -1939,6 +1944,40 @@ so you can compare against it or build a URL by hand.
 
 That is the entire public surface. Session metadata is set when you call `createSession()`;
 `PATCH /agents/{id}/sessions/{sid}` returns `405`.
+
+## Share and install Agents {#agent-sharing}
+
+Use Project API keys. See [Share and install Agents](../build/agent-sharing.md) for
+publication and installation preconditions and the recipient update flow.
+
+| Method | Returns | What it does |
+|---|---|---|
+| `publishBuild(agentId, { revision_id, expected_shared_revision_id })` | `Promise<PublishedBuild>` | Publishes the active Build revision. |
+| `createShareLink(agentId, idempotencyKey)` | `Promise<ShareLinkCreated>` | Creates a link and returns the token on initial creation. |
+| `listShareLinks(agentId)` | `Promise<ShareLink[]>` | Lists link IDs and revocation times. |
+| `revokeShareLink(agentId, shareId)` | `Promise<void>` | Revokes the link. |
+| `previewInstall(token)` | `Promise<AgentInstallPreview>` | Reads the current published revision before installation. |
+| `installSharedAgent(token, expectedSourceRevisionId, idempotencyKey)` | `Promise<InstalledAgent>` | Installs a read-only copy in the recipient Project. |
+| `listInstalledAgents(input?)` | `Promise<InstalledAgentPage>` | Pages through copies, optionally filtering for available updates. |
+| `updateInstalledAgent(agentId, input, idempotencyKey)` | `Promise<InstalledAgentUpdateStatus>` | Applies an approved source revision to the copy. |
+| `getUpdateStatus(agentId)` | `Promise<InstalledAgentUpdateStatus>` | Reads update status for the installed Agent. |
+
+## Agent Apps {#agent-apps}
+
+Use `client.apps` on your backend with a Project API key. Apps must be enabled for
+the organization. See [Build and embed Agent Apps](../build/agent-apps.md) for viewer
+roles, iframe origins, and session lifetimes.
+
+| Method | Returns | What it does |
+|---|---|---|
+| `apps.list(options?)` | `Promise<AppPage<AppRecord>>` | Lists apps in the Project. |
+| `apps.get(appId)` | `Promise<AppRecord>` | Reads app status and the live version. |
+| `apps.versions(appId, options?)` | `Promise<AppPage<AppVersion>>` | Lists the app's versions. |
+| `apps.goLive(appId, version, idempotencyKey)` | `Promise<AppRecord>` | Makes a version live. |
+| `apps.previewSessions.create(appId, input, idempotencyKey)` | `Promise<AppSessionLink>` | Creates a preview session. |
+| `apps.viewerSessions.create(appId, input, idempotencyKey)` | `Promise<AppSessionLink>` | Issues an embed URL for a viewer or contributor. |
+| `apps.viewerSessions.revoke(appId, sessionId, idempotencyKey)` | `Promise<AppAcknowledgement>` | Revokes a viewer or preview session. |
+| `apps.data.get(appId, collection, documentId)` | `Promise<AppDocument>` | Reads a document in an app collection. |
 
 ## Next
 

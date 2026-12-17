@@ -1,7 +1,7 @@
 ---
 description: 安装和配置 ZooWork Go SDK，查找 client 方法，并处理事件、webhook 和 API 错误。
 source: /en/reference/go-sdk
-source_hash: 386db40093100389713fb5674973e04cc42b8838aefa09d814b296a96f4a122c
+source_hash: 81c5d933906f8b42eb7bf2ffda1379c5daa41236b85658b829e55c84b5f9572f
 ---
 
 # Go SDK 参考
@@ -34,15 +34,15 @@ go get github.com/SerendipityOneInc/zoowork-sdk-go
 使用 `zoowork.Object` 的请求沿用 API 的 JSON 字段名。把键设为 `nil` 会发送 JSON
 `null`。省略该键即可省略字段。返回为 `Object` 的响应保留服务端新增字段，并以 `json.Number` 读取数字。
 
-## Client 方法
+## Client 方法 {#client-methods}
 
 使用 `go doc github.com/SerendipityOneInc/zoowork-sdk-go.Client` 查看方法签名。请求与响应字段、限制和可用范围见各指南。
 
 | 操作 | 方法 |
 | --- | --- |
 | [配置和启动 Agent](../build/agents.md) | `CreateAgent`、`ListAgents`、`IterAgents`、`IterAgentPages`、`GetAgent`、`UpdateAgent`、`DeleteAgent`、`StartAgent`、`StopAgent`、`WaitUntilRunning`、`GetSystemPrompt`、`PreviewSystemPrompt`、`UpgradeSystemPrompt` |
-| 构建 Agent 并应用修订 | `CreateBuildAgent`、`GetBuild`、`OpenBuildSession`、`GetBuildRun`、`RetryBuildApply`、`PublishBuild` |
-| 分享、安装或更新 Agent | `CreateShareLink`、`ListShareLinks`、`RevokeShareLink`、`PreviewInstall`、`InstallSharedAgent`、`ListInstalledAgents`、`UpdateInstalledAgent`、`GetUpdateStatus` |
+| 构建 Agent 并应用修订 | `CreateBuildAgent`、`GetBuild`、`OpenBuildSession`、`GetBuildRun`、`RetryBuildApply` |
+| 分享、安装或更新 Agent | `PublishBuild`、`CreateShareLink`、`ListShareLinks`、`RevokeShareLink`、`PreviewInstall`、`InstallSharedAgent`、`ListInstalledAgents`、`UpdateInstalledAgent`、`GetUpdateStatus` |
 | 查看 Build 保存的修订 | `ListRevisions`、`GetRevisionDiff` |
 | [选择模型](./models.md) | `ListModels` |
 | [连接 Channel](../build/channels.md)（已弃用） | `ListChannels`、`AddChannel`、`UpdateChannel`、`RemoveChannel`、`StartChannelSetup`、`PollChannelSetup`、`CancelChannelSetup`、`WaitForChannelSetup`，以及对应的 `FeishuSetup` 方法 |
@@ -70,6 +70,14 @@ run ID 传给 `GetBuildRun`，查看修订是否已保存和应用。安装共�
 `selection_version` 和 `config_version` 分别作为 `expected_selection_version` 和
 `expected_config_version` 传入。将 `model_id` 设为 `nil` 会恢复使用 Agent 的模型和 thinking 设置。
 更新从下一回合生效。
+
+发布方与安装方流程见[分享与安装 Agent](../build/agent-sharing.md)，会话模型和 thinking
+更新见[修改 Session 的模型或 thinking 档位](../build/session-operations.md#session-model)。
+
+## Agent Apps {#agent-apps}
+
+Go SDK v0.4.0 暂无 Apps client 方法。可使用 TypeScript 或 Python SDK 调用
+[Apps Project API](../build/agent-apps.md#embed-an-app)。
 
 ## 事件与 webhook
 

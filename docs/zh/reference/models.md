@@ -1,7 +1,7 @@
 ---
 description: 选择模型 alias、读取 thinking 能力并处理模型生命周期变化。
 source: /en/reference/models
-source_hash: 148d292db97698f96f63a0189b9270752d2914cafcead5464be703257c92dfd1
+source_hash: f9f0b06bcbc944650206a08249c1694e9e0ca8dbebe626ec4d439848b0294cb9
 ---
 
 # Models
@@ -95,6 +95,8 @@ curl -sS --fail-with-body "$ZOOWORK_BASE_URL/models" \
 读取当前目录条目即可，无需自己维护一份模型系列对照表。
 
 通过 [`model.thinking`](../build/agents.md#设置-thinking-档位) 设置或清除 Agent 默认值。
+
+只需修改一个 Session 的下一回合时，见[修改 Session 的模型或 thinking 档位](../build/session-operations.md#session-model)。
 
 ## 下一步
 

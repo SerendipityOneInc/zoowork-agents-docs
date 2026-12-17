@@ -24,4 +24,5 @@ Available features depend on your key's resource scope, enabled tools, and servi
 | Receive server notifications | [Webhooks](../build/webhooks.md) | Service configuration and signature verification are required. |
 | Schedule recurring tasks | [Schedules](../build/schedules.md) | Outcome evaluation is limited to the documented scheduled agentTurn flow. |
 | Inspect consumption and balance | [Usage](./usage.md) | Platform key Usage is restricted to that key; any key can read the shared organization balance. Neither is a budget cap. |
-
+| Share and install a Build Agent | [Share and install Agents](../build/agent-sharing.md) | Publisher and installer use Project API keys. The recipient runs a read-only copy and approves updates. |
+| Embed an Agent-built app | [Agent Apps](../build/agent-apps.md) | Apps must be enabled for the organization. Issue viewer sessions from your backend using a Project API key. |
