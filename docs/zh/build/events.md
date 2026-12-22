@@ -2,7 +2,7 @@
 lang: zh-CN
 description: 发送 Session 事件、流式读取响应、判断 turn 结束状态并用持久 cursor 续传。
 source: /en/build/events
-source_hash: 04fa4ce7694478cdce346a0d7f6dfdebae7bd3d397b4214976a9e1bf0996c73e
+source_hash: 03e608ffd8728f3370f7ce52c7cae2333f3c0e55437cac2eab38489de09c890f
 ---
 
 # Session 事件流
@@ -590,7 +590,7 @@ const ev = normalizeEvent(JSON.parse(frameData), sseIdLine) // the frame's SSE i
 
 | 类型 | 何时触发 | `payload` |
 |---|---|---|
-| `agent.lifecycle` | 给回合内的 agent 循环封头封尾。 | `phase`：`start`、`end`。定时触发的 agent 还可能发出 `phase: 'heartbeat-skipped'`，带 `reason`、`scheduleId`、`firedAt`。 |
+| `agent.lifecycle` | 给回合内的 agent 循环封头封尾。 | `phase`：`start`、`end`。旧值 `phase: 'heartbeat-skipped'`（带 `reason`、`scheduleId`、`firedAt`）为兼容历史事件保留在 contract 中，新的 run 不再发出。 |
 | `agent.assistant` | 一个 assistant 消息片段被提交。 | `message`（`{ role, content[] }`）、`segment`（从 1 开始的步骤序号）、可选的 `artifacts`。用 `assistantText()`。 |
 | `agent.thinking` | 刚提交的那个片段对应的推理文本。 | `text` |
 | `agent.tool` | 一次工具调用切换了 phase。见[工具调用的 phase](#tool-call-phases)。 | `phase`、`toolCallId`、`toolName`；start 时有 `args`；end 时有 `isError`、`resultPreview`、`executionStarted`，Memory 工具失败时还有 `errorCode`；blocked 时有 `policyId`、`deniedReason`。 |
@@ -608,7 +608,7 @@ const ev = normalizeEvent(JSON.parse(frameData), sseIdLine) // the frame's SSE i
 | 类型 | 何时触发 | `payload` |
 |---|---|---|
 | `attachment.created` | 某个工具产出了一个文件或附件。 | `source`、`toolName`、`toolCallId`、`index`，以及存储引用相关的字段。 |
-| `message.outbound` | Agent 主动发出了一条消息（message 工具、schedule announce 或 heartbeat），而不是在 session 内回复。 | `source`、`sourceRef`、`delivery`、`text`、`action`、`index`、`computerId`、`agentId`，可选的 `card`、`artifacts`。 |
+| `message.outbound` | Agent 主动发出了一条消息（message 工具或 schedule announce），而不是在 session 内回复。 | `source`、`sourceRef`、`delivery`、`text`、`action`、`index`、`computerId`、`agentId`，可选的 `card`、`artifacts`。旧值 `source: 'heartbeat'` 为兼容历史事件保留在 contract 中，新的 run 不再发出。 |
 
 #### 你自己的输入，回显
 

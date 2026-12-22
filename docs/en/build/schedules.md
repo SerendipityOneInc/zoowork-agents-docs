@@ -766,8 +766,8 @@ When updating, an omitted `payload.outcome` preserves the stored setting; `null`
 clears the rendered default; an object replaces the outcome configuration. Outcome changes
 belong to the management API, not to Agent-created scheduling tools.
 
-Current evaluation supports scheduled `agentTurn` work, not ordinary interactive sessions or
-heartbeat turns. `user.define_outcome` is not an accepted session event. File/reference rubrics
+Current evaluation supports only scheduled `agentTurn` work, not ordinary interactive
+sessions. `user.define_outcome` is not an accepted session event. File/reference rubrics
 and subagent evaluators are not supported. A command evaluator is a separate advanced mode;
 this guide does not substitute a shell command for the inline rubric.
 

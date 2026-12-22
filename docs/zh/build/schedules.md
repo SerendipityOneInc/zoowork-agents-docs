@@ -2,7 +2,7 @@
 title: Schedules
 description: 定时运行 Agent（包括使用 Vault 凭据）、覆盖 thinking 档位、检查执行记录并评价结果。
 source: /en/build/schedules
-source_hash: 8b34e801f5a46850fa245d55e0c2dd5b08aa79ae5e08bec417581cbeaaedce8d
+source_hash: ab7e2152deb04e105c078183da9d6fbd89cb9c7ad99a97d8e2b000c1f4178678
 ---
 
 # Schedules
@@ -542,6 +542,6 @@ curl -X PUT "$ZOOWORK_BASE_URL/agents/$AGENT_ID/schedules/$SCHEDULE_ID" \
 
 更新时，省略 `payload.outcome` 保留已保存设置；`null` 显式清除 rendered default；object 替换完整 outcome 配置。Outcome 变更属于管理 API，不属于 Agent 自己使用的 scheduling tool。
 
-当前评价支持 scheduled `agentTurn`，不支持普通 interactive session 或 heartbeat turn。`user.define_outcome` 不是合法 session event。File/reference rubric 和 subagent evaluator 不支持。Command evaluator 是另外的高级模式；本指南不使用 shell command 替换 inline rubric。
+当前评价只支持 scheduled `agentTurn`，不支持普通 interactive session。`user.define_outcome` 不是合法 session event。File/reference rubric 和 subagent evaluator 不支持。Command evaluator 是另外的高级模式；本指南不使用 shell command 替换 inline rubric。
 
 应用侧质量标签和 evaluation dataset 见 [Trajectories](../get-started/trajectories.md)。这些标签与 runtime outcome 是不同概念。

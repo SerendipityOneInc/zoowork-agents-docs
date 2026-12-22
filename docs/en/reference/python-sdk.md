@@ -141,8 +141,9 @@ it.
 ## Methods {#methods}
 
 `ZooworkClient` groups its methods the way this section does. Everything the API nests under an
-Agent - Sessions, events, approvals, schedules, `wake`, `exec` - takes `agent_id` first. The
-Skill registry, usage, balance, and Environments are top-level resources and take none.
+Agent - Sessions, events, approvals, schedules, `exec`, and the deprecated `wake` - takes
+`agent_id` first. The Skill registry, usage, balance, and Environments are top-level resources
+and take none.
 
 Signatures on this page omit `self`. Parameters after `*` are keyword-only. Unless a method says
 otherwise, it returns the API response as a `dict` (`JsonObject`, which is `dict[str, Any]`) with
@@ -262,7 +263,7 @@ deployment verification and the complete workflow.
 | `download_artifact(agent_id, artifact_id)` | `JsonObject` | Returns an access URL for a `ready` Artifact. |
 | `delete_artifact(agent_id, artifact_id)` | `JsonObject` | Deletes one Artifact and returns the row. |
 
-**Automation: schedules and wake**
+**Automation: schedules**
 
 | Method | Returns | What it does |
 |---|---|---|
@@ -273,7 +274,7 @@ deployment verification and the complete workflow.
 | `delete_schedule(agent_id, schedule_id)` | `None` | Deletes a schedule. |
 | `trigger_schedule(agent_id, schedule_id)` | `JsonObject` | Requests one extra firing of an enabled schedule. |
 | `list_schedule_runs(agent_id, schedule_id, *, limit=None)` | `list[JsonObject]` | Past fires, newest first. |
-| `wake(agent_id, wake)` | `JsonObject` | Pushes a reminder into the Agent's heartbeat queue. |
+| `wake(agent_id, wake)` (deprecated) | `JsonObject` | Removed on the server; calls fail with `404`. Use `trigger_schedule` or a one-shot `at` schedule. See [details](#schedules). |
 
 **Exec and files**
 
@@ -1448,7 +1449,7 @@ reconcile by listing rather than sending the write again.
 
 ---
 
-### Other schedule methods and `wake()` {#schedules}
+### Other schedule methods and `wake()` (deprecated) {#schedules}
 
 ```python
 async def list_schedules(agent_id: str) -> list[JsonObject]
@@ -1458,7 +1459,7 @@ async def trigger_schedule(agent_id: str, schedule_id: str) -> JsonObject
 async def list_schedule_runs(
     agent_id: str, schedule_id: str, *, limit: int | None = None
 ) -> list[JsonObject]
-async def wake(agent_id: str, wake: Mapping[str, Any]) -> JsonObject
+async def wake(agent_id: str, wake: Mapping[str, Any]) -> JsonObject  # deprecated: always 404
 ```
 
 | Method | Notes |
@@ -1468,7 +1469,7 @@ async def wake(agent_id: str, wake: Mapping[str, Any]) -> JsonObject
 | `delete_schedule` | Deletes a schedule. Reconcile by listing rather than retrying blindly. |
 | `trigger_schedule` | Requests one extra firing; returns the receipt with `triggered` coerced to `bool`. A disabled schedule is skipped even when the receipt says `triggered: True`, and the receipt is not a run result. |
 | `list_schedule_runs` | The response's `runs` list, newest first. `limit` defaults to 20 and is capped at 100. Rows mix two shapes; switch on `source`. `session_id` can be absent. |
-| `wake` | `mode` `"next-heartbeat"` (the default) only writes the pending row; `"now"` also starts the heartbeat schedule and is `409` when no heartbeat is enabled. `deliverToUser: False` keeps the reminder internal. Returns `mode`, `queued`, and `triggered`; `triggered` is meaningful only in `now` mode. |
+| `wake` | Deprecated; do not use. The server has removed `POST /agents/{id}/wake`, so every call fails with `404`. To run an existing enabled schedule now, call `trigger_schedule(agent_id, schedule_id)`. For a one-time reminder, call `create_schedule` with `"schedule": {"kind": "at", "at": "<ISO 8601 time>"}`. |
 
 ---
 
@@ -2309,7 +2310,7 @@ is not in `WEBHOOK_EVENT_TYPES`, because event types are added on the server. Se
 |---|---|---|
 | `decode_webhook_secret` | `(secret: str) -> bytes` | Returns the 32-byte HMAC key behind a `whsec_` secret; raises `invalid_secret` otherwise. |
 | `is_known_webhook_event_type` | `(value: str) -> bool` | Whether this SDK release knows the event type. It is parser vocabulary, not a deployment availability guarantee. |
-| `session_id`, `run_id`, `agent_id`, `schedule_id` | `(event: WebhookEvent) -> str \| None` | Read the matching string field from `event.data`, or `None`. `schedule_id` is the public ID used by the schedule methods; a heartbeat fire reads `"heartbeat"`. |
+| `session_id`, `run_id`, `agent_id`, `schedule_id` | `(event: WebhookEvent) -> str \| None` | Read the matching string field from `event.data`, or `None`. `schedule_id` is the public ID used by the schedule methods; the value `"heartbeat"` is legacy and appears only in historical events. |
 | `WEBHOOK_EVENT_TYPES` | tuple of 21 strings | `run.started`, `run.finished`, `run.yielded`, `approval.requested`, `approval.resolved`, `custom_tool.requested`, `custom_tool.resolved`, `outcome.evaluated`, `session.created`, `session.archived`, `session.deleted`, `schedule.dispatched`, `schedule.dispatch_failed`, `schedule.skipped`, `schedule.finished`, `webhook.test`, `schedule.created`, `schedule.updated`, `schedule.paused`, `schedule.resumed`, `schedule.deleted`. |
 | `WebhookEventType` | `Literal[...]` | The same 21 names as a type. |
 | `WEBHOOK_ID_HEADER` | `"webhook-id"` | |

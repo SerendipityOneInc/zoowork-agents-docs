@@ -692,7 +692,7 @@ of 20), plus the five input types under [Your inputs, echoed](#your-inputs-echoe
 
 | Type | Fires | `payload` |
 |---|---|---|
-| `agent.lifecycle` | Bookends the agent loop inside a turn. | `phase`: `start` or `end`. Scheduled agents can also emit `phase: 'heartbeat-skipped'` with `reason`, `scheduleId`, `firedAt`. |
+| `agent.lifecycle` | Bookends the agent loop inside a turn. | `phase`: `start` or `end`. The legacy value `phase: 'heartbeat-skipped'`, with `reason`, `scheduleId`, `firedAt`, is kept in the contract for historical events; new runs no longer emit it. |
 | `agent.assistant` | One assistant message segment is committed. | `message` (`{ role, content[] }`), `segment` (1-based step index), optional `artifacts`. Use `assistantText()`. |
 | `agent.thinking` | Reasoning text for the segment just committed. | `text` |
 | `agent.tool` | A tool call changes phase. See [Tool call phases](#tool-call-phases). | `phase`, `toolCallId`, `toolName`; `args` on start; `isError`, `resultPreview`, `executionStarted`, and for a failed Memory tool `errorCode`, on end; `policyId`, `deniedReason` on blocked. |
@@ -710,7 +710,7 @@ of 20), plus the five input types under [Your inputs, echoed](#your-inputs-echoe
 | Type | Fires | `payload` |
 |---|---|---|
 | `attachment.created` | A tool produced a file or attachment. | `source`, `toolName`, `toolCallId`, `index`, plus the storage reference fields. |
-| `message.outbound` | The agent sent a proactive message (message tool, schedule announce, or heartbeat) rather than replying in-session. | `source`, `sourceRef`, `delivery`, `text`, `action`, `index`, `computerId`, `agentId`, optional `card`, `artifacts`. |
+| `message.outbound` | The agent sent a proactive message (message tool or schedule announce) rather than replying in-session. | `source`, `sourceRef`, `delivery`, `text`, `action`, `index`, `computerId`, `agentId`, optional `card`, `artifacts`. The legacy value `source: 'heartbeat'` is kept in the contract for historical events; new runs no longer emit it. |
 
 #### Your inputs, echoed
 

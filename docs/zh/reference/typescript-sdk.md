@@ -2,7 +2,7 @@
 title: TypeScript SDK 参考
 description: 查询公共 API 的 TypeScript SDK 方法、thinking 类型、helper 和错误类。
 source: /en/reference/typescript-sdk
-source_hash: 285c262b0c9996eca59a2430accb79e41b678b5415de14073c4fc5e9962f7dbe
+source_hash: 43c40452c663542fd8996eee8546e7efdd9516028d95c827a8963da237f3001d
 ---
 
 # TypeScript SDK 参考
@@ -114,7 +114,7 @@ auth: { apiKey: process.env.ZOOWORK_API_KEY! }
 ## 方法
 
 `ZooworkClient` 的方法按下面的分组排列。凡是在线格式上嵌在 agent 下面的
-东西——session、事件、审批、定时任务、`wake`、`exec`——第一个参数都是 `agentId`。skill registry
+东西——session、事件、审批、定时任务、`exec`，以及已弃用的 `wake`——第一个参数都是 `agentId`。skill registry
 和 Environment 是顶层资源，一个都不带。
 
 **模型**
@@ -218,7 +218,7 @@ Artifact 由 agent 自己循环内的工具（例如 `deliver_files`）发布；
 | `downloadArtifact(agentId, artifactId)` | `Promise<{ artifact_id?: string; url?: string }>` | 为 `ready` artifact 返回访问 URL，将它作为 bearer capability 保管。resolver URL 检查删除状态和 access version；已签发的 object-store presigned URL 不保证在删除时立即撤销。每次调用不一定更换 URL。未 finalize 的行返回 `409 artifact_not_ready`。见[文件与产物](../build/files.md)。 |
 | `deleteArtifact(agentId, artifactId)` | `Promise<ArtifactRecord>` | 删除一个 artifact，返回引擎留下的那行。 |
 
-**自动化：定时任务与 wake**
+**自动化：定时任务**
 
 | 方法 | 返回 | 做什么 |
 |---|---|---|
@@ -229,7 +229,7 @@ Artifact 由 agent 自己循环内的工具（例如 `deliver_files`）发布；
 | `deleteSchedule(agentId, scheduleId)` | `Promise<void>` | 删除一个定时任务。和 `updateSchedule` 一样，它不提供跨超时的幂等保证——超时之后靠列出来对账，不要盲目重试。 |
 | `triggerSchedule(agentId, scheduleId)` | `Promise<{ schedule_name?: string; triggered: boolean }>` | 请求对已启用的 schedule 额外执行一次。disabled schedule 即使返回 `triggered: true` 也会被跳过；回执不是运行结果。 |
 | `listScheduleRuns(agentId, scheduleId, opts?)` | `Promise<ScheduleRun[]>` | 过去的触发记录，从新到旧。`limit` 默认 20，上限 100。行有两种形状——按 `source` 分支。 |
-| `wake(agentId, input)` | `Promise<WakeResult>` | 往 agent 的 heartbeat 队列里塞一条提醒。`next-heartbeat`（默认）只写入待处理记录；`now` 还会去踢 heartbeat 定时任务，没有启用 heartbeat 时返回 `409`。还有第三个选项 `deliverToUser: false`，让这条提醒只留在 agent 自己的推理里。`WakeResult` 是 `{ mode, queued, triggered }`；`triggered` 只在 `now` 模式下有意义，表示 heartbeat 到底有没有被踢起来。 |
+| `wake(agentId, input)`（已弃用） | `Promise<WakeResult>` | 不要使用。服务端已移除 `POST /agents/{id}/wake`，每次调用都会以 `404` 失败。要立即执行一个已启用的定时任务，调用 `triggerSchedule(agentId, scheduleId)`。要设置一次性提醒，调用 `createSchedule`，传 `schedule: { kind: 'at', at: '<ISO 8601 时间>' }`。 |
 
 `ScheduleInput` 有三个必填字段。`schedule_id` 由你自己取，要匹配
 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`——用同一个 id 但**不同的**定义再创建一次是 `409`。
@@ -908,8 +908,8 @@ async function readReply(savedCursor?: string) {
 `McpContextConfig`、`McpToolPermissionOverride`、`AddChannelInput`、`UpdateChannelInput` 和
 `ChannelSetupInput` 不接收多余字段，额外字段会产生编译错误。
 
-这里的小节只覆盖本页示例涉及的类型。Skill registry、审批、定时任务、wake、exec 和 Environment
-相关类型都在[完整导出清单](#完整导出清单)中，字段细节也写在 JSDoc 里，编辑器悬停即可查看。
+这里的小节只覆盖本页示例涉及的类型。Skill registry、审批、定时任务、exec 和 Environment
+相关类型，以及已弃用的 `WakeResult`，都在[完整导出清单](#完整导出清单)中，字段细节也写在 JSDoc 里，编辑器悬停即可查看。
 `ScheduleRecord` 和 `ScheduleUpdate` 分别描述定时任务的读取与写入形状。
 
 ### `SessionEvent`

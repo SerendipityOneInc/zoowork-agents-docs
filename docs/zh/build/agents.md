@@ -2,7 +2,7 @@
 title: Agents
 description: 创建、更新和管理带版本的 Agent，并设置模型 thinking 档位。
 source: /en/build/agents
-source_hash: b5b41af86246c7210457dac0cbf3e79681fe4b45e25df3b257fa02c349115d3f
+source_hash: 289c9bc00df163ba191114f1819979038579015bc341e09341f3035091ad2b6e
 ---
 
 # Agents
@@ -450,7 +450,7 @@ API 页码从 1 开始，每页 100 条。分页不提供快照保证：并发�
 | `model.max_tokens` | integer | 单次模型请求的输出 token 上限。不设走平台默认；非法值创建时报 400。 |
 | `model.thinking` | `string \| null` | Agent 默认档位：`off`、`low`、`medium`、`high` 或 `max`。更新时传 `null` 清除。 |
 | `userTimezone` | string | IANA timezone 名称，例如 `Asia/Shanghai`。它设置 prompt context 和消息时间戳使用的用户时区；Schedule 的 timezone 是另一项独立配置。 |
-| `persona.docs[]` | `{ name, content, seed_policy? }[]` | 指导性文档。只存内联的 `content`。组装提示词时只读这几个规范名：`AGENTS.md`、`SOUL.md`、`TOOLS.md`、`IDENTITY.md`、`USER.md`、`HEARTBEAT.md`。其他名字会存下来，但永远到不了模型那里。`MEMORY.md` 和 `memory/` 命名空间是保留的，返回 `400 invalid_persona_doc_name`。 |
+| `persona.docs[]` | `{ name, content, seed_policy? }[]` | 指导性文档。只存内联的 `content`。组装提示词时只读这几个规范名：`AGENTS.md`、`SOUL.md`、`TOOLS.md`、`IDENTITY.md`、`USER.md`。其他名字（包括 `HEARTBEAT.md`）会存下来，但永远到不了模型那里。需要周期性检查时，创建 [Schedule](./schedules.md)。`MEMORY.md` 和 `memory/` 命名空间是保留的，返回 `400 invalid_persona_doc_name`。 |
 | `skills` | `{ skill_id, version?, name? }[]` | 创建时挂载的 Skills。每个条目停留在创建时解析出的版本，传 `"latest"` 也一样。`[]` 关闭 global Skills 的自动挂载。只要有条目带 `name`，这个列表就成为 Agent 的精确 Skill 集合。见[创建时选择 Skills](./skills.md#choose-skills-at-creation)。 |
 | `include_global_skills` | boolean | 默认 `true`。设为 `false` 会关闭自动挂载的 global Skills，但保留显式安装的 Skills。这个设置在后续 update 和 rerender 后仍然保留。`skills` 为 `[]` 或有条目带 `name` 时，这个字段不起作用。 |
 | `labels` | `Record<string, string>` | 你自己的键值标签。可以用 `listAgents({ labels })` 过滤。 |
