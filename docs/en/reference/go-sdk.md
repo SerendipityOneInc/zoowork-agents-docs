@@ -54,7 +54,7 @@ Use the linked guides for request and response fields, limits, and availability.
 | [Send or read events](../build/events.md) | `PostEvents`, `ListEvents`, `ListEventsPage`, `ListAllEvents`, `StreamEvents` |
 | [Resolve tool activity](../build/tools.md) | `ListApprovals`, `ListApprovalPage`, `GetApproval`, `ResolveApproval`, `ListCustomToolCalls`, `ListCustomToolCallPage`, `GetCustomToolCall`, `ResolveCustomToolCall` |
 | [Transfer files and artifacts](../build/files.md) | `UploadFile`, `ListArtifacts`, `GetArtifact`, `DownloadArtifact`, `DeleteArtifact` |
-| [Schedule work](../build/schedules.md) | `ListSchedules`, `CreateSchedule`, `GetSchedule`, `UpdateSchedule`, `DeleteSchedule`, `TriggerSchedule`, `ListScheduleRuns`, `Wake` |
+| [Schedule work](../build/schedules.md) | `ListSchedules`, `CreateSchedule`, `GetSchedule`, `UpdateSchedule`, `DeleteSchedule`, `TriggerSchedule`, `ListScheduleRuns`. `Wake` is deprecated: the server has removed its endpoint and calls return `404`. Use `TriggerSchedule` or a one-shot `at` Schedule. |
 | [Use the sandbox](../build/cloud-sandbox-reference.md) | `Exec` |
 | [Manage Environments](../build/environments.md) | `ListEnvironments`, `GetEnvironment`, `CreateEnvironment`, `ArchiveEnvironment`, `CreateEnvironmentVersion`, `GetEnvironmentVersion` |
 | [Read usage or balance](./usage.md) | `GetUsage`, `GetBalance` |

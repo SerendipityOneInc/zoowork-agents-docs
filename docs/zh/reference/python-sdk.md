@@ -2,7 +2,7 @@
 title: Python SDK 参考
 description: 查询公共 API 的 Python SDK client 方法、签名、导出类型、event 与 webhook helper，以及错误类。
 source: /en/reference/python-sdk
-source_hash: a4e2b140b1904e529239c215032181a476c9a90e6cf307b454897393adee3c37
+source_hash: 4c0e341a16389ec646f0cdc0320ea91c6ddde10ba10671c31548b30214608ab9
 ---
 
 # Python SDK 参考
@@ -121,7 +121,7 @@ async def aclose() -> None
 
 ## 方法 {#methods}
 
-`ZooworkClient` 的方法按本节的方式分组。API 中嵌套在 Agent 下的资源，包括 Session、event、approval、schedule、`wake` 和 `exec`，第一个参数都是 `agent_id`。Skill registry、usage、balance 和 Environment 是顶层资源，不带 `agent_id`。
+`ZooworkClient` 的方法按本节的方式分组。API 中嵌套在 Agent 下的资源，包括 Session、event、approval、schedule、`exec` 和已弃用的 `wake`，第一个参数都是 `agent_id`。Skill registry、usage、balance 和 Environment 是顶层资源，不带 `agent_id`。
 
 本页的签名省略 `self`。`*` 之后的参数只能用关键字传。除非方法另有说明，返回值都是 API 响应本身，类型为 `dict`（`JsonObject`，即 `dict[str, Any]`），保留 API 的字段拼写和未知字段。用 `agent["agent_id"]` 或 `agent.get("status")` 读取字段，不要用属性访问。请求 mapping 原样发送，所以 `initial_events`、`userTimezone` 这类 key 保持 API 拼写。
 
@@ -228,7 +228,7 @@ SDK 从不重试请求。非 2xx 响应抛 [`ZooworkError`](#errors)。带 `idem
 | `download_artifact(agent_id, artifact_id)` | `JsonObject` | 返回 `ready` 状态 Artifact 的访问 URL。 |
 | `delete_artifact(agent_id, artifact_id)` | `JsonObject` | 删除一个 Artifact，并返回该记录。 |
 
-**自动化：schedules 和 wake**
+**自动化：schedules**
 
 | 方法 | 返回 | 作用 |
 |---|---|---|
@@ -239,7 +239,7 @@ SDK 从不重试请求。非 2xx 响应抛 [`ZooworkError`](#errors)。带 `idem
 | `delete_schedule(agent_id, schedule_id)` | `None` | 删除 schedule。 |
 | `trigger_schedule(agent_id, schedule_id)` | `JsonObject` | 请求已启用的 schedule 额外触发一次。 |
 | `list_schedule_runs(agent_id, schedule_id, *, limit=None)` | `list[JsonObject]` | 历次触发记录，最新的在前。 |
-| `wake(agent_id, wake)` | `JsonObject` | 向 Agent 的 heartbeat 队列推送一条提醒。 |
+| `wake(agent_id, wake)`（已弃用） | `JsonObject` | 服务端已移除，调用会以 `404` 失败。改用 `trigger_schedule` 或一次性的 `at` schedule，见[详细说明](#schedules)。 |
 
 **Exec 和文件**
 
@@ -1194,7 +1194,7 @@ await client.update_schedule(agent_id, "daily-digest", {
 
 ---
 
-### 其他 schedule 方法和 `wake()` {#schedules}
+### 其他 schedule 方法和 `wake()`（已弃用） {#schedules}
 
 ```python
 async def list_schedules(agent_id: str) -> list[JsonObject]
@@ -1204,7 +1204,7 @@ async def trigger_schedule(agent_id: str, schedule_id: str) -> JsonObject
 async def list_schedule_runs(
     agent_id: str, schedule_id: str, *, limit: int | None = None
 ) -> list[JsonObject]
-async def wake(agent_id: str, wake: Mapping[str, Any]) -> JsonObject
+async def wake(agent_id: str, wake: Mapping[str, Any]) -> JsonObject  # 已弃用：始终返回 404
 ```
 
 | 方法 | 说明 |
@@ -1214,7 +1214,7 @@ async def wake(agent_id: str, wake: Mapping[str, Any]) -> JsonObject
 | `delete_schedule` | 删除 schedule。不要盲目重试，先列出核对。 |
 | `trigger_schedule` | 请求额外触发一次；返回的回执中 `triggered` 被转换为 `bool`。已禁用的 schedule 即使回执显示 `triggered: True` 也会被跳过，回执也不是 run 结果。 |
 | `list_schedule_runs` | 响应中的 `runs` list，最新的在前。`limit` 默认 20，最大 100。行有两种结构，按 `source` 区分。`session_id` 可能不存在。 |
-| `wake` | `mode` 为 `"next-heartbeat"`（默认）时只写入待处理记录；`"now"` 还会启动 heartbeat schedule，没有启用 heartbeat 时返回 `409`。`deliverToUser: False` 让提醒只用于 Agent 内部。返回 `mode`、`queued` 和 `triggered`；`triggered` 只在 `now` 模式下有意义。 |
+| `wake` | 已弃用，不要使用。服务端已移除 `POST /v1/agents/{id}/wake`，每次调用都会以 `404` 失败。要立即执行一个已启用的 schedule，调用 `trigger_schedule(agent_id, schedule_id)`。要设置一次性提醒，调用 `create_schedule`，传 `"schedule": {"kind": "at", "at": "<ISO 8601 时间>"}`。 |
 
 ---
 
@@ -1950,7 +1950,7 @@ class WebhookEvent:
 |---|---|---|
 | `decode_webhook_secret` | `(secret: str) -> bytes` | 返回 `whsec_` secret 背后的 32 字节 HMAC key；格式不对时抛 `invalid_secret`。 |
 | `is_known_webhook_event_type` | `(value: str) -> bool` | 当前 SDK 版本是否认识这个 event 类型。这是解析器的词表，不保证某个部署可用。 |
-| `session_id`、`run_id`、`agent_id`、`schedule_id` | `(event: WebhookEvent) -> str \| None` | 从 `event.data` 读取对应的字符串字段，没有时返回 `None`。`schedule_id` 是 schedule 方法使用的公共 ID；heartbeat 触发时为 `"heartbeat"`。 |
+| `session_id`、`run_id`、`agent_id`、`schedule_id` | `(event: WebhookEvent) -> str \| None` | 从 `event.data` 读取对应的字符串字段，没有时返回 `None`。`schedule_id` 是 schedule 方法使用的公共 ID；`"heartbeat"` 是旧值，只出现在历史事件中。 |
 | `WEBHOOK_EVENT_TYPES` | 21 个字符串组成的 tuple | `run.started`、`run.finished`、`run.yielded`、`approval.requested`、`approval.resolved`、`custom_tool.requested`、`custom_tool.resolved`、`outcome.evaluated`、`session.created`、`session.archived`、`session.deleted`、`schedule.dispatched`、`schedule.dispatch_failed`、`schedule.skipped`、`schedule.finished`、`webhook.test`、`schedule.created`、`schedule.updated`、`schedule.paused`、`schedule.resumed`、`schedule.deleted`。 |
 | `WebhookEventType` | `Literal[...]` | 同样 21 个名称的类型形式。 |
 | `WEBHOOK_ID_HEADER` | `"webhook-id"` | |

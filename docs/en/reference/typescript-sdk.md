@@ -113,8 +113,9 @@ auth: { apiKey: process.env.ZOOWORK_API_KEY! }
 ## Methods
 
 `ZooworkClient` groups its methods the way this section does. Everything
-the wire nests under an agent - sessions, events, approvals, schedules, `wake`, `exec` - takes
-`agentId` first. The skill registry and Environments are top-level resources and take none.
+the wire nests under an agent - sessions, events, approvals, schedules, `exec`, and the
+deprecated `wake` - takes `agentId` first. The skill registry and Environments are
+top-level resources and take none.
 
 **Models**
 
@@ -218,7 +219,7 @@ synthesized locally, so no server response explains it.
 | `downloadArtifact(agentId, artifactId)` | `Promise<{ artifact_id?: string; url?: string }>` | Returns an access URL for a `ready` artifact. Treat it as a bearer capability. Resolver URLs check deletion/access version; previously issued presigned object-store URLs are not guaranteed to be immediately revoked on deletion. The URL need not change on every call. A row that never finalized answers `409 artifact_not_ready`. See [Files and artifacts](../build/files.md). |
 | `deleteArtifact(agentId, artifactId)` | `Promise<ArtifactRecord>` | Deletes one artifact and returns the row as the engine leaves it. |
 
-**Automation: schedules and wake**
+**Automation: schedules**
 
 | Method | Returns | What it does |
 |---|---|---|
@@ -229,7 +230,7 @@ synthesized locally, so no server response explains it.
 | `deleteSchedule(agentId, scheduleId)` | `Promise<void>` | Deletes a schedule. Like `updateSchedule`, it carries no cross-timeout idempotency guarantee - reconcile by listing rather than blind-retrying. |
 | `triggerSchedule(agentId, scheduleId)` | `Promise<{ schedule_name?: string; triggered: boolean }>` | Requests one extra firing of an enabled schedule. Disabled schedules are skipped even if the receipt says `triggered: true`; the receipt is not a run result. |
 | `listScheduleRuns(agentId, scheduleId, opts?)` | `Promise<ScheduleRun[]>` | Past fires, newest first. `limit` defaults to 20 and is capped at 100. Rows mix two shapes - switch on `source`. |
-| `wake(agentId, input)` | `Promise<WakeResult>` | Pushes a reminder into the agent's heartbeat queue. `next-heartbeat` (the default) only writes the pending row; `now` also kicks the heartbeat schedule and is `409` when no heartbeat is enabled. A third option, `deliverToUser: false`, keeps the reminder internal to the agent's own reasoning. `WakeResult` is `{ mode, queued, triggered }`; `triggered` is meaningful only in `now` mode, and reports whether the heartbeat was actually kicked. |
+| `wake(agentId, input)` (deprecated) | `Promise<WakeResult>` | Do not use. The server has removed `POST /v1/agents/{id}/wake`, so every call fails with `404`. To run an existing enabled schedule now, call `triggerSchedule(agentId, scheduleId)`. For a one-time reminder, call `createSchedule` with `schedule: { kind: 'at', at: '<ISO 8601 time>' }`. |
 
 `ScheduleInput` requires three fields. `schedule_id` is yours to choose, matching
 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` - re-creating the same id with a *different* definition is
@@ -960,7 +961,7 @@ The ones that do not are closed on purpose - `SessionEvent`, `SessionHistoryEntr
 compile error rather than a field that survives to the wire.
 
 The sections here cover the types you handle on the paths this page walks. The skill-registry,
-approval, schedule, wake, exec, and Environment types are all in the
+approval, schedule, exec, and Environment types, and the deprecated `WakeResult`, are all in the
 [complete export list](#complete-export-list), with field-level details in the
 JSDoc your editor shows on hover - `ScheduleRecord` and `ScheduleUpdate` especially, because
 the write shape and the read shape of a schedule are different documents.
