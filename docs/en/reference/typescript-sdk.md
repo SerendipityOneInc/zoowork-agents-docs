@@ -230,7 +230,7 @@ synthesized locally, so no server response explains it.
 | `deleteSchedule(agentId, scheduleId)` | `Promise<void>` | Deletes a schedule. Like `updateSchedule`, it carries no cross-timeout idempotency guarantee - reconcile by listing rather than blind-retrying. |
 | `triggerSchedule(agentId, scheduleId)` | `Promise<{ schedule_name?: string; triggered: boolean }>` | Requests one extra firing of an enabled schedule. Disabled schedules are skipped even if the receipt says `triggered: true`; the receipt is not a run result. |
 | `listScheduleRuns(agentId, scheduleId, opts?)` | `Promise<ScheduleRun[]>` | Past fires, newest first. `limit` defaults to 20 and is capped at 100. Rows mix two shapes - switch on `source`. |
-| `wake(agentId, input)` (deprecated) | `Promise<WakeResult>` | Do not use. The server has removed `POST /v1/agents/{id}/wake`, so every call fails with `404`. To run an existing enabled schedule now, call `triggerSchedule(agentId, scheduleId)`. For a one-time reminder, call `createSchedule` with `schedule: { kind: 'at', at: '<ISO 8601 time>' }`. |
+| `wake(agentId, input)` (deprecated) | `Promise<WakeResult>` | Do not use. The server has removed `POST /agents/{id}/wake`, so every call fails with `404`. To run an existing enabled schedule now, call `triggerSchedule(agentId, scheduleId)`. For a one-time reminder, call `createSchedule` with `schedule: { kind: 'at', at: '<ISO 8601 time>' }`. |
 
 `ScheduleInput` requires three fields. `schedule_id` is yours to choose, matching
 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` - re-creating the same id with a *different* definition is

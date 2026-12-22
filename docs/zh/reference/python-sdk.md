@@ -2,7 +2,7 @@
 title: Python SDK 参考
 description: 查询公共 API 的 Python SDK client 方法、签名、导出类型、event 与 webhook helper，以及错误类。
 source: /en/reference/python-sdk
-source_hash: 4c0e341a16389ec646f0cdc0320ea91c6ddde10ba10671c31548b30214608ab9
+source_hash: 32f46b4d187513ee8d8862c98c1e2266bb43c2fc919ca919c401597c53571b6e
 ---
 
 # Python SDK 参考
@@ -1214,7 +1214,7 @@ async def wake(agent_id: str, wake: Mapping[str, Any]) -> JsonObject  # 已弃�
 | `delete_schedule` | 删除 schedule。不要盲目重试，先列出核对。 |
 | `trigger_schedule` | 请求额外触发一次；返回的回执中 `triggered` 被转换为 `bool`。已禁用的 schedule 即使回执显示 `triggered: True` 也会被跳过，回执也不是 run 结果。 |
 | `list_schedule_runs` | 响应中的 `runs` list，最新的在前。`limit` 默认 20，最大 100。行有两种结构，按 `source` 区分。`session_id` 可能不存在。 |
-| `wake` | 已弃用，不要使用。服务端已移除 `POST /v1/agents/{id}/wake`，每次调用都会以 `404` 失败。要立即执行一个已启用的 schedule，调用 `trigger_schedule(agent_id, schedule_id)`。要设置一次性提醒，调用 `create_schedule`，传 `"schedule": {"kind": "at", "at": "<ISO 8601 时间>"}`。 |
+| `wake` | 已弃用，不要使用。服务端已移除 `POST /agents/{id}/wake`，每次调用都会以 `404` 失败。要立即执行一个已启用的 schedule，调用 `trigger_schedule(agent_id, schedule_id)`。要设置一次性提醒，调用 `create_schedule`，传 `"schedule": {"kind": "at", "at": "<ISO 8601 时间>"}`。 |
 
 ---
 

@@ -2,7 +2,7 @@
 title: TypeScript SDK 参考
 description: 查询公共 API 的 TypeScript SDK 方法、thinking 类型、helper 和错误类。
 source: /en/reference/typescript-sdk
-source_hash: 2a089404a03665970bb0adfe54fd4ee3b7557fc4085b5470f83bdeed4b2b6f65
+source_hash: 43c40452c663542fd8996eee8546e7efdd9516028d95c827a8963da237f3001d
 ---
 
 # TypeScript SDK 参考
@@ -229,7 +229,7 @@ Artifact 由 agent 自己循环内的工具（例如 `deliver_files`）发布；
 | `deleteSchedule(agentId, scheduleId)` | `Promise<void>` | 删除一个定时任务。和 `updateSchedule` 一样，它不提供跨超时的幂等保证——超时之后靠列出来对账，不要盲目重试。 |
 | `triggerSchedule(agentId, scheduleId)` | `Promise<{ schedule_name?: string; triggered: boolean }>` | 请求对已启用的 schedule 额外执行一次。disabled schedule 即使返回 `triggered: true` 也会被跳过；回执不是运行结果。 |
 | `listScheduleRuns(agentId, scheduleId, opts?)` | `Promise<ScheduleRun[]>` | 过去的触发记录，从新到旧。`limit` 默认 20，上限 100。行有两种形状——按 `source` 分支。 |
-| `wake(agentId, input)`（已弃用） | `Promise<WakeResult>` | 不要使用。服务端已移除 `POST /v1/agents/{id}/wake`，每次调用都会以 `404` 失败。要立即执行一个已启用的定时任务，调用 `triggerSchedule(agentId, scheduleId)`。要设置一次性提醒，调用 `createSchedule`，传 `schedule: { kind: 'at', at: '<ISO 8601 时间>' }`。 |
+| `wake(agentId, input)`（已弃用） | `Promise<WakeResult>` | 不要使用。服务端已移除 `POST /agents/{id}/wake`，每次调用都会以 `404` 失败。要立即执行一个已启用的定时任务，调用 `triggerSchedule(agentId, scheduleId)`。要设置一次性提醒，调用 `createSchedule`，传 `schedule: { kind: 'at', at: '<ISO 8601 时间>' }`。 |
 
 `ScheduleInput` 有三个必填字段。`schedule_id` 由你自己取，要匹配
 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`——用同一个 id 但**不同的**定义再创建一次是 `409`。

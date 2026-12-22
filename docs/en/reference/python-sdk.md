@@ -1469,7 +1469,7 @@ async def wake(agent_id: str, wake: Mapping[str, Any]) -> JsonObject  # deprecat
 | `delete_schedule` | Deletes a schedule. Reconcile by listing rather than retrying blindly. |
 | `trigger_schedule` | Requests one extra firing; returns the receipt with `triggered` coerced to `bool`. A disabled schedule is skipped even when the receipt says `triggered: True`, and the receipt is not a run result. |
 | `list_schedule_runs` | The response's `runs` list, newest first. `limit` defaults to 20 and is capped at 100. Rows mix two shapes; switch on `source`. `session_id` can be absent. |
-| `wake` | Deprecated; do not use. The server has removed `POST /v1/agents/{id}/wake`, so every call fails with `404`. To run an existing enabled schedule now, call `trigger_schedule(agent_id, schedule_id)`. For a one-time reminder, call `create_schedule` with `"schedule": {"kind": "at", "at": "<ISO 8601 time>"}`. |
+| `wake` | Deprecated; do not use. The server has removed `POST /agents/{id}/wake`, so every call fails with `404`. To run an existing enabled schedule now, call `trigger_schedule(agent_id, schedule_id)`. For a one-time reminder, call `create_schedule` with `"schedule": {"kind": "at", "at": "<ISO 8601 time>"}`. |
 
 ---
 
