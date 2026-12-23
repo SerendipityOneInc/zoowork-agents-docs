@@ -131,7 +131,7 @@ so read and merge the current policy before you update it.
 See [Tools](../build/tools.md#narrowing-the-tool-set-with-tool-policy) and
 [MCP servers](../build/mcp.md#select-mcp-tools).
 
-## 7. Require approval for risky calls
+## 7. Require approval for risky calls {#7-require-approval-for-risky-calls}
 
 Use `always_ask` for tools whose calls need your application's authorization or a person's
 review, especially changes to external systems or calls that spend money. Set it in

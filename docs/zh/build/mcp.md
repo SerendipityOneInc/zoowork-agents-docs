@@ -2,7 +2,7 @@
 title: MCP Server
 description: 为 Agent 连接远程 MCP Server，选择工具、加载方式，并传递运行时 context。
 source: /en/build/mcp
-source_hash: cd14b663881cd2102fd9b1f82ba495ba512530052418b351daa6dd24b0f95563
+source_hash: 47a6e20cb5cceca584212c9b461f71e656d46d1215358c766957bb942053258c
 ---
 
 # MCP Server
@@ -238,7 +238,7 @@ payload 还包含 `server`、`errorMessage`，也可能包含 `reason`。保留�
 
 修复永久错误或修改 Server 的工具集后，更新 Agent 的 MCP 配置以生成新版本。
 提交时包含完整 Server 数组。在配置变化时执行这一步，不要每个回合都 PUT：
-即使内容相同，PUT 也会 bump `config_version`。见 [Agents](./agents.md#每一次-put-都会-bump-版本号)。
+即使内容相同，PUT 也会 bump `config_version`。见 [Agents](./agents.md#配置写入会增加版本号)。
 
 ## 工具目录限制
 

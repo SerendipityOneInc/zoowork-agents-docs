@@ -2,7 +2,7 @@
 title: 保护你的部署
 description: 面向真实用户上线前，按优先级检查 API key、终端用户访问、数据隔离、工具、审批、webhook 和用量。
 source: /en/security/secure-deployment
-source_hash: 443327f059bbb9741fc0206ed20a67daf4b37e51165904a1a7d70c820f896ea4
+source_hash: 1fc7c20338896cc3766a87fb177c7d500bee4585e24d7bd85b1f58ce1bb1ab28
 ---
 
 # 保护你的部署

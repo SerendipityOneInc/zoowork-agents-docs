@@ -252,7 +252,7 @@ configuration version.
 After fixing a permanent error or changing the server's tool set, update the Agent's MCP
 configuration to create a new version. Include the complete server array. Do this when the
 configuration changes, rather than issuing a PUT on every turn: even an identical PUT bumps
-`config_version`. See [Agents](./agents.md#every-put-bumps-the-version).
+`config_version`. See [Agents](./agents.md#configuration-writes-increment-the-version).
 
 ## Catalog limits
 
