@@ -7,8 +7,9 @@
   "packageManager": "pnpm@10.34.7",
   "scripts": {
     "dev": "vitepress dev docs --port ${DOCS_PORT:-5175}",
-    "build": "vitepress build docs && cp _redirects dist/_redirects && node scripts/check-ai-docs.mjs",
+    "build": "vitepress build docs && cp _redirects dist/_redirects && node scripts/check-ai-docs.mjs && node scripts/check-anchors.mjs",
     "check:ai-docs": "node scripts/check-ai-docs.mjs",
+    "check:anchors": "node scripts/check-anchors.mjs",
     "preview": "vitepress preview docs --port ${DOCS_PORT:-5175}",
     "preview:worker": "wrangler dev",
     "deploy": "pnpm build && wrangler deploy"

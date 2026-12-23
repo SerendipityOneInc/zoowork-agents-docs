@@ -487,7 +487,7 @@ await client.update_agent(agent_id, {"model": {"thinking": None}})  # clear; fol
 async def delete_agent(agent_id: str) -> None
 ```
 
-软删除 Agent，第一次返回 `204` 时得到 `None`。通过公共 API 重复删除会返回 404。404 也会用来隐藏无权访问的资源，所以只有确认该 Agent 属于未变更的 key 范围时，才能把 404 视为清理完成，见[可以安全重试的条件](./errors.md#什么可以安全重试)。
+软删除 Agent，第一次返回 `204` 时得到 `None`。通过公共 API 重复删除会返回 404。404 也会用来隐藏无权访问的资源，所以只有确认该 Agent 属于未变更的 key 范围时，才能把 404 视为清理完成，见[可以安全重试的条件](./errors.md#what-is-safe-to-retry)。
 
 它**不会**停止 Agent、取消正在运行的 workflow、删除 schedule 或释放 sandbox。先停止，再删除。见 [Agents](../build/agents.md)。
 
@@ -1726,7 +1726,7 @@ except ZooworkError as error:
         raise
 ```
 
-**可重试的错误。** `retryable` 只反映状态码。它表示服务端稍后可能成功，不表示重复这个操作是安全的。读操作可以带 backoff 重试；写操作请按[什么可以安全重试](./errors.md#什么可以安全重试)中逐个操作的规则处理：
+**可重试的错误。** `retryable` 只反映状态码。它表示服务端稍后可能成功，不表示重复这个操作是安全的。读操作可以带 backoff 重试；写操作请按[什么可以安全重试](./errors.md#what-is-safe-to-retry)中逐个操作的规则处理：
 
 ```python
 import asyncio

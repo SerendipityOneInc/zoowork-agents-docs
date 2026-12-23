@@ -256,7 +256,7 @@ Schedule 启用时，授权按创建 Session 的规则检查，所以 Agent 看�
 
 run 内部失败的 MCP 调用不是 HTTP 错误。它在事件流中以 `agent.error` 出现，带 `kind: "mcp_authentication_failed"` 或 `"mcp_connection_failed"`、Server 名称和 `reason`；检查 credential 的 `health` 和 binding。
 
-## 什么可以安全重试
+## 什么可以安全重试 {#what-is-safe-to-retry}
 
 重试安全性是按操作论的，不是按错误论的。SDK 不会替你重试任何东西。
 
