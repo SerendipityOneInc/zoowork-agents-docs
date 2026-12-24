@@ -2,7 +2,7 @@
 lang: zh-CN
 description: 发送 Session 事件、流式读取响应、判断 turn 结束状态并用持久 cursor 续传。
 source: /en/build/events
-source_hash: da26d966b019eb290f2f25a73b4b1bfa032bc90d9ce6f0b4eb492f87909516dc
+source_hash: 33673d925e813cf3ae7665f205001a378fd4ac10ccaf178684e609d4d36152ec
 ---
 
 # Session 事件流
@@ -600,7 +600,7 @@ const ev = normalizeEvent(JSON.parse(frameData), sseIdLine) // the frame's SSE i
 | `agent.custom_tool_use` | 应用执行的 custom tool 被请求或解决。 | `phase`：`requested`、`resolved`；`callId`；请求时有 `toolCallId`、`name`、`input`、`timeoutAt`；解决时有 `outcome`，以及可选的 `isError`、`resolvedBy`、`resolutionChannel`。用 `customToolUse()`。 |
 | `agent.command_output` | 某个执行命令的工具产生了 stdout/stderr，按结果粒度给出。 | `toolCallId`、`toolName`，以及抓取到的输出字段。 |
 | `agent.patch` | 一次 `apply_patch` 工具调用成功。 | `toolCallId`，以及这次 patch 的摘要。 |
-| `agent.compaction` | 历史被压缩，或一次压缩命令完成。 | `reason` 取值：`overflow`，上下文接近模型窗口，在回合开始时、模型调用前，或 provider 以超长拒绝请求后压缩；`idle`，Session 长时间空闲后回来；`background`，对话继续进行时在后台准备好的摘要，在两步或两个回合之间换上，仅在启用了后台压缩的部署上出现；`explicit`，一次压缩命令完成。`overflow`、`idle`、`background` 带 `firstKeptEntryId`（摘要之后原样保留的最早一条）和 `tokensBefore`。`explicit` 带 `kind: 'explicit_result'`、`requestId`、`outcome`（`compacted`、`noop` 或 `failed`），`compacted` 时通常还有 `compactionEntryId`、`firstKeptEntryId`、`tokensBefore`。保留未知 reason。之前的条目仍在 transcript 里，被摘要替换的只是模型的上下文。 |
+| `agent.compaction` | 历史被压缩，或一次压缩命令完成。 | `reason` 取值：`overflow`，上下文接近模型窗口，在回合开始时、模型调用前，或 provider 以超长拒绝请求后压缩；`idle`，Session 长时间空闲后回来；`background`，对话继续进行时在后台准备好的摘要，在两步或两个回合之间换上，仅在启用了后台压缩的部署上出现；`explicit`，一次压缩命令完成。`overflow`、`idle`、`background` 带 `firstKeptEntryId`（摘要之后原样保留的最早一条）和 `tokensBefore`（压缩前估算的上下文 token 数）。`explicit` 带 `kind: 'explicit_result'`、`requestId`（对应压缩命令响应中的 `request_id`）、`outcome`（`compacted`、`noop` 或 `failed`），存在时还会附带可选的 `commandPlatformMessageId` 和 `requestHash`；`compacted` 时必带 `compactionEntryId`、`firstKeptEntryId`、`tokensBefore`（`noop` 和 `failed` 不带这三个字段）。当不带自定义说明的压缩命令由在途后台摘要直接满足时，会先收到一条 `background` 事件，再收到同一条压缩记录对应的 `explicit` 结果。保留未知 reason。之前的条目仍在 transcript 里，被摘要替换的只是模型的上下文。 |
 | `agent.error` | 回合内部发生了一个错误。 | `errorMessage`，有时还有 `kind`（例如 `mcp_connection_failed` 或 `mcp_authentication_failed`）、`server` 和可选 `reason`。保留未知 reason。它本身不是对这个回合的判决；判决读 `run.finished`。 |
 
 #### 其他
