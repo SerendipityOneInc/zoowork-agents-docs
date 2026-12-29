@@ -1,7 +1,7 @@
 ---
 description: 安装和配置 ZooWork Go SDK，查找 client 方法，并处理事件、webhook 和 API 错误。
 source: /en/reference/go-sdk
-source_hash: 3bca7e7bfb9ed6208d610c8ef3bb2b8aa1a17e4d14ed7952792622a0147c5d58
+source_hash: 52932c695b4cc91f34cbb4301cb30178105047e6efeec865a41af4b5c3c36ffb
 ---
 
 # Go SDK 参考
@@ -55,6 +55,7 @@ go get github.com/SerendipityOneInc/zoowork-sdk-go
 | [安排任务](../build/schedules.md) | `ListSchedules`、`CreateSchedule`、`GetSchedule`、`UpdateSchedule`、`DeleteSchedule`、`TriggerSchedule`、`ListScheduleRuns`。`Wake` 已弃用：服务端已移除对应 endpoint，调用返回 `404`。改用 `TriggerSchedule` 或一次性的 `at` Schedule。 |
 | [使用沙箱](../build/cloud-sandbox-reference.md) | `Exec` |
 | [管理 Environment](../build/environments.md) | `ListEnvironments`、`GetEnvironment`、`CreateEnvironment`、`ArchiveEnvironment`、`CreateEnvironmentVersion`、`GetEnvironmentVersion` |
+| [登记 MCP Server](../build/mcp-registration.md) | `CreateMCPServer`、`ListMCPServers`、`GetMCPServer`、`UpdateMCPServer`、`RefreshMCPServerTools`、`EnableMCPServer`、`DisableMCPServer`、`RetireMCPServer`、`ListMCPServerAuditEvents`、`GetMCPUsage` |
 | [读取 Usage 或余额](./usage.md) | `GetUsage`、`GetBalance` |
 | [管理 Vault credential](../build/vault.md) | `CreateVault`、`ListVaults`、`GetVault`、`UpdateVault`、`ArchiveVault`、`DeleteVault`、`CreateVaultCredential`、`ListVaultCredentials`、`GetVaultCredential`、`UpdateVaultCredential`、`ArchiveVaultCredential`、`DeleteVaultCredential`、`ValidateVaultCredential`、`RevokeSessionVaultBinding`、`CreateVaultOffboarding`、`GetVaultOffboarding` |
 | [管理 webhook](../build/webhooks.md) | `ListAgentWebhooks`、`CreateAgentWebhook`、`GetAgentWebhook`、`UpdateAgentWebhook`、`DeleteAgentWebhook`、`RotateAgentWebhookSecret`、`TestAgentWebhook`、`GetAgentWebhookEvent`、`ListAgentWebhookDeliveries`、`GetAgentWebhookDelivery`、`RedeliverAgentWebhookDelivery`、`RedeliverAgentWebhookDeliveries` |

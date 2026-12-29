@@ -1,7 +1,7 @@
 ---
 description: 通过SDK或公共HTTP API查询Usage和组织余额，理解key scope、筛选与分页。
 source: /en/reference/usage
-source_hash: 69c631a7d71399f7acaa058f54d5888e29d9436c08615526a2bc77e9bcb8cb12
+source_hash: d516a1ef6517d24f4f53e19109ee51d56e0c489d99101bfb43a786fe907a9915
 ---
 
 # Usage
@@ -26,6 +26,8 @@ Usage 查询可以使用 `getUsage()` / `get_usage()` 或 HTTP。
 Platform key 只能读取归属于自身的 Usage。省略 `api_key_id` 就查询这一 scope；传入其他 key 的 ID 会被拒绝。组织管理员使用 Platform 的 Usage 页面查看组织整体 Usage，包括共享 sandbox 成本。API key 不会继承 UI 的组织级权限。
 
 Schedule 触发产生的用量归到创建该 Schedule 的 key，见 [Schedules](../build/schedules.md#usage-attribution)。
+
+已登记 MCP Server 的调用次数见[查询用量](../build/mcp-registration.md#查询用量)。
 
 ## 金额与账户余额 {#amounts-and-account-balance}
 

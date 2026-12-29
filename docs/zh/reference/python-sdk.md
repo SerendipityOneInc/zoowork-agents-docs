@@ -2,7 +2,7 @@
 title: Python SDK 参考
 description: 查询公共 API 的 Python SDK client 方法、签名、导出类型、event 与 webhook helper，以及错误类。
 source: /en/reference/python-sdk
-source_hash: 32f46b4d187513ee8d8862c98c1e2266bb43c2fc919ca919c401597c53571b6e
+source_hash: a36e4175fd2f97bac4058c3cadec6b1d3c29bd695e1ae31dd787311d6ce09c0f
 ---
 
 # Python SDK 参考
@@ -265,6 +265,8 @@ SDK 从不重试请求。非 2xx 响应抛 [`ZooworkError`](#errors)。带 `idem
 | `create_vault`、`list_vaults`、`get_vault`、`update_vault`、`archive_vault`、`delete_vault` | `VaultRecord`、`VaultPage` 或 `None` | 在 key 的 scope 内管理 org 或 project Vault。 |
 | `create_vault_credential`、`list_vault_credentials`、`get_vault_credential`、`update_vault_credential`、`archive_vault_credential`、`delete_vault_credential` | `VaultCredentialRecord`、`VaultCredentialPage` 或 `None` | 管理 Vault 中的 MCP credential。响应从不包含 secret。 |
 | `validate_vault_credential(vault_id, credential_id)` | `VaultCredentialValidation` | 探测该 credential 对应的 MCP Server。 |
+
+`client.mcp_servers` 用于在 Project 中登记 MCP Server 并查询用量，见[登记 MCP Server](../build/mcp-registration.md)。
 | `revoke_session_vault_binding(agent_id, session_id, *, idempotency_key, revision)` | `VaultBinding` | 让某个 Session 不能再使用它的 Vault credential。 |
 | `create_vault_offboarding(offboarding, *, idempotency_key)`、`get_vault_offboarding(offboarding_id)` | `VaultOffboarding` | 在后台 revoke 离开用户的 Session，并报告进度。 |
 

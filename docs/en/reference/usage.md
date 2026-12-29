@@ -26,6 +26,8 @@ A Platform key can read only usage attributed to that key. Omit `api_key_id` to 
 Usage from a Schedule's firings is attributed to the key that created the Schedule; see
 [Schedules](../build/schedules.md#usage-attribution).
 
+For the number of calls to registered MCP servers, see [Query usage](../build/mcp-registration.md#query-usage).
+
 ## Amounts and account balance
 
 Usage reports spend as `amount`, a decimal string in USD, on `totals`, on each group, and on

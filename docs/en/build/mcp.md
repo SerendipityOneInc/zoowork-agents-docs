@@ -13,6 +13,9 @@ Use an [application-executed custom tool](./tools.md#application-executed-custom
 your own application should run the operation and return its result. Use MCP when the platform
 should call the remote server directly.
 
+To share one server across Agents in a Project, [register it](./mcp-registration.md) and reference it
+by ID.
+
 Examples reuse the client and Agent from [Quickstart](../get-started/quickstart.md). Python calls run inside an async function. For curl, complete the environment setup in [Authentication](../get-started/authentication.md).
 
 ## Connection requirements

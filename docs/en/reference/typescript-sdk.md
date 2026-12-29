@@ -292,6 +292,9 @@ Needs SDK 0.15.0+ and a Platform API key. See [Vault (beta)](#vault-beta).
 | `createVault`, `listVaults`, `getVault`, `updateVault`, `archiveVault`, `deleteVault` | `Promise<VaultRecord>`, `Promise<VaultPage>`, or `Promise<void>` | Manage org or project Vaults within your key's scope. |
 | `createVaultCredential`, `listVaultCredentials`, `getVaultCredential`, `updateVaultCredential`, `archiveVaultCredential`, `deleteVaultCredential` | `Promise<VaultCredentialRecord>`, `Promise<VaultCredentialPage>`, or `Promise<void>` | Manage the MCP credentials in a Vault. Responses never include the secret. |
 | `validateVaultCredential(vaultId, credentialId)` | `Promise<VaultCredentialValidation>` | Probes the credential's MCP server. |
+
+`client.mcpServers` registers MCP servers for a Project and queries their usage. See
+[Register MCP servers](../build/mcp-registration.md).
 | `revokeSessionVaultBinding(agentId, sessionId, opts)` | `Promise<VaultBinding>` | Stops one Session from using its Vault credentials. |
 | `createVaultOffboarding(input, opts)`, `getVaultOffboarding(offboardingId)` | `Promise<VaultOffboarding>` | Revokes a leaving user's Sessions in the background and reports progress. |
 

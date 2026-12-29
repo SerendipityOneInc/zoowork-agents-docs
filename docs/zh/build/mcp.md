@@ -2,7 +2,7 @@
 title: MCP Server
 description: 为 Agent 连接远程 MCP Server，选择工具、加载方式，并传递运行时 context。
 source: /en/build/mcp
-source_hash: 47a6e20cb5cceca584212c9b461f71e656d46d1215358c766957bb942053258c
+source_hash: bbae38ecf1df6508c2b9fdebe8f3c7e56eafc7c7773a1e9bdf591e0a85712562
 ---
 
 # MCP Server
@@ -12,6 +12,8 @@ Model Context Protocol（MCP）Server 为 Agent 提供运行在远程基础设�
 
 如果操作应由你的应用执行并返回结果，请使用[应用执行的 custom tool](./tools.md#应用执行的自定义工具)。
 如果操作应由平台直接调用远程 Server，请使用 MCP。
+
+如果 Project 里有多个 Agent 共用一个 Server，可以[登记到 Project](./mcp-registration.md)，再用 ID 引用。
 
 示例复用[快速开始](../get-started/quickstart.md)中的 client 和 Agent。Python 调用在 async 函数中运行。curl 先完成[鉴权](../get-started/authentication.md)中的环境变量设置。
 
