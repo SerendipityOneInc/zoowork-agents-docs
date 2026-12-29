@@ -1,7 +1,7 @@
 ---
 description: 查看 API key 要求、工具可用性与当前公共 API 限制。
 source: /en/reference/capabilities
-source_hash: bc9b4c81d6101146557ae3443779803c04aaae721b0b2dfcc7707754a044f98b
+source_hash: 69335d8ad979a19322f1701f0468c20ccd36f909986116aaf4dd09eb1d589714
 ---
 
 # 可用性与限制
@@ -22,6 +22,7 @@ source_hash: bc9b4c81d6101146557ae3443779803c04aaae721b0b2dfcc7707754a044f98b
 | 保存 Agent memory | [Memory](../build/memory.md) | 工具必须已启用且可用，不承诺每个新 turn 自动 recall。 |
 | 在一个 Agent 内分隔用户 | [每用户一个 Agent](../build/per-user-agents.md) | `isolation: "session"` 分隔 workspace、Memory 和 Artifact；不分隔 Agent Database 和 Agent owner 的 credential。 |
 | 为 MCP Server 提供 credential（每用户或所有 Session 共用） | [Vault（beta）](../build/vault.md) | Beta。需要 Platform API key，以及 TypeScript SDK 0.15.0+ 或 Python SDK 0.10.0+。 |
+| 在 Project 内共用 MCP Server、统一启停并查询调用量 | [登记 MCP Server](../build/mcp-registration.md) | 需要 Platform API key。Server 必须接受免鉴权请求。 |
 | 继续或取消任务 | [Session 操作](../build/session-operations.md)、[Events](../build/events.md) | stream 断开不会取消 run。 |
 | 接收服务器通知 | [Webhooks](../build/webhooks.md) | 需要服务配置和签名验证。 |
 | 创建周期任务 | [Schedules](../build/schedules.md) | Outcome evaluation 限于文档所述的 scheduled agentTurn 流程。 |

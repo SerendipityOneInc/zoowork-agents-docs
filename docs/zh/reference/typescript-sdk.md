@@ -2,7 +2,7 @@
 title: TypeScript SDK 参考
 description: 查询公共 API 的 TypeScript SDK 方法、thinking 类型、helper 和错误类。
 source: /en/reference/typescript-sdk
-source_hash: 43c40452c663542fd8996eee8546e7efdd9516028d95c827a8963da237f3001d
+source_hash: e9c8693339e0798600b673211b22291b2209e549a25906b512800e30a65d68a7
 ---
 
 # TypeScript SDK 参考
@@ -288,6 +288,8 @@ Platform key 不能调用根 `/environments` 路由，这些方法返回 404。A
 | `createVault`、`listVaults`、`getVault`、`updateVault`、`archiveVault`、`deleteVault` | `Promise<VaultRecord>`、`Promise<VaultPage>` 或 `Promise<void>` | 在 key 的 scope 内管理 org 或 project Vault。 |
 | `createVaultCredential`、`listVaultCredentials`、`getVaultCredential`、`updateVaultCredential`、`archiveVaultCredential`、`deleteVaultCredential` | `Promise<VaultCredentialRecord>`、`Promise<VaultCredentialPage>` 或 `Promise<void>` | 管理 Vault 中的 MCP credential。响应从不包含 secret。 |
 | `validateVaultCredential(vaultId, credentialId)` | `Promise<VaultCredentialValidation>` | 探测该 credential 对应的 MCP Server。 |
+
+`client.mcpServers` 用于在 Project 中登记 MCP Server 并查询用量，见[登记 MCP Server](../build/mcp-registration.md)。
 | `revokeSessionVaultBinding(agentId, sessionId, opts)` | `Promise<VaultBinding>` | 让某个 Session 不能再使用它的 Vault credential。 |
 | `createVaultOffboarding(input, opts)`、`getVaultOffboarding(offboardingId)` | `Promise<VaultOffboarding>` | 在后台 revoke 离开用户的 Session，并报告进度。 |
 

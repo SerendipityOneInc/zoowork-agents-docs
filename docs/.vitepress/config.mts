@@ -236,6 +236,7 @@ interface PageSet {
   channels: string
   tools: string
   mcp: string
+  mcpRegistration: string
   permissions: string
   skills: string
   perUserAgents: string
@@ -284,6 +285,7 @@ const EN: PageSet = {
   channels: 'Connect chat channels (deprecated)',
   tools: 'Tools',
   mcp: 'MCP servers',
+  mcpRegistration: 'Register MCP servers',
   permissions: 'Permission policies',
   skills: 'Skills',
   perUserAgents: 'An agent per user',
@@ -332,6 +334,7 @@ const ZH: PageSet = {
   channels: '连接聊天渠道（已弃用）',
   tools: '工具',
   mcp: 'MCP Server',
+  mcpRegistration: '登记 MCP Server',
   permissions: '权限策略',
   skills: 'Skills',
   perUserAgents: '每用户一个 Agent',
@@ -388,6 +391,7 @@ function sidebar(t: PageSet, base: string): DefaultTheme.SidebarItem[] {
         { text: t.agents, link: `${base}/build/agents` },
         { text: t.tools, link: `${base}/build/tools` },
         { text: t.mcp, link: `${base}/build/mcp` },
+        { text: t.mcpRegistration, link: `${base}/build/mcp-registration` },
         { text: t.vault, link: `${base}/build/vault` },
         { text: t.permissions, link: `${base}/build/permissions` },
         { text: t.skills, link: `${base}/build/skills` },

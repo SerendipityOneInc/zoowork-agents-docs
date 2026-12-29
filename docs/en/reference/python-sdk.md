@@ -300,6 +300,9 @@ Needs SDK 0.10.0+ and a Platform API key. See [Vault methods](#vault-beta).
 | `create_vault`, `list_vaults`, `get_vault`, `update_vault`, `archive_vault`, `delete_vault` | `VaultRecord`, `VaultPage`, or `None` | Manage org or project Vaults within your key's scope. |
 | `create_vault_credential`, `list_vault_credentials`, `get_vault_credential`, `update_vault_credential`, `archive_vault_credential`, `delete_vault_credential` | `VaultCredentialRecord`, `VaultCredentialPage`, or `None` | Manage the MCP credentials in a Vault. Responses never include the secret. |
 | `validate_vault_credential(vault_id, credential_id)` | `VaultCredentialValidation` | Probes the credential's MCP server. |
+
+`client.mcp_servers` registers MCP servers for a Project and queries their usage. See
+[Register MCP servers](../build/mcp-registration.md).
 | `revoke_session_vault_binding(agent_id, session_id, *, idempotency_key, revision)` | `VaultBinding` | Stops one Session from using its Vault credentials. |
 | `create_vault_offboarding(offboarding, *, idempotency_key)`, `get_vault_offboarding(offboarding_id)` | `VaultOffboarding` | Revokes a leaving user's Sessions in the background and reports progress. |
 
