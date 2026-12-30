@@ -2,7 +2,7 @@
 title: Python SDK 参考
 description: 查询公共 API 的 Python SDK client 方法、签名、导出类型、event 与 webhook helper，以及错误类。
 source: /en/reference/python-sdk
-source_hash: a36e4175fd2f97bac4058c3cadec6b1d3c29bd695e1ae31dd787311d6ce09c0f
+source_hash: 7055809c9d415bc934307ff7588b7067ad9b71d4f94fc4a5404bc6df07bbbdb8
 ---
 
 # Python SDK 参考
@@ -1254,7 +1254,11 @@ file = await client.upload_file(agent_id, "input/report.pdf", Path("report.pdf")
 print(file["path"], file["size"], file["sha256"])  # /workspace/input/report.pdf ...
 ```
 
-内容以约 72 KB 的 base64 分块通过 `exec()` 传输，先写入目标旁边的临时文件，在 sandbox 内校验 SHA-256 后才移动到目标位置，所以上传失败时 `path` 处不会留下任何文件。它适合几 MB 以内的文件，前提条件与 `exec()` 相同。返回 `{"path", "size", "sha256"}`。`path` 为空时抛 `ValueError`，调用失败时抛 `ZooworkError`，sandbox 命令以非零退出或校验和不一致时抛 `RuntimeError`。见[文件](../build/files.md#send-a-file-to-the-agent)。
+在 `/workspace` 内，单个文件最大 256 MiB。内容通过签名 URL 传到文件存储，沙箱校验 SHA-256 之后，文件才会出现在 `path`。路径包含 `..`，或者目标是 symlink 或目录时，上传会被拒绝。之后 SDK 会尝试删除存储中的副本，删除失败不影响结果。如果导入过程中连接断开，文件可能已经写入，重新上传前先检查目标文件。
+
+0.19.0 之前的版本，以及 `/workspace` 之外的绝对路径，以约 72 KB 的 base64 分块通过 `exec()` 传输，适合几 MB 以内的文件。两种方式的沙箱要求都与 `exec()` 相同。
+
+返回 `{"path", "size", "sha256"}`。`path` 为空时抛 `ValueError`，请求被拒绝时抛 `ZooworkError`；内容无法传到存储，或者 `exec()` 中的沙箱命令以非零退出时，抛 `RuntimeError`。见[文件](../build/files.md#send-a-file-to-the-agent)。
 
 ---
 

@@ -1516,12 +1516,19 @@ file = await client.upload_file(agent_id, "input/report.pdf", Path("report.pdf")
 print(file["path"], file["size"], file["sha256"])  # /workspace/input/report.pdf ...
 ```
 
-The content travels through `exec()` in base64 chunks of about 72 KB, lands in a temporary file
-beside the target, is checked against its SHA-256 inside the sandbox, and only then moves into
-place, so a failed upload leaves nothing at `path`. It suits files up to a few megabytes and has
-`exec()`'s requirements. It returns `{"path", "size", "sha256"}`. It raises `ValueError` for an
-empty `path`, `ZooworkError` when a call fails, and `RuntimeError` when a sandbox command exits
-non-zero or the checksum does not match. See
+Inside `/workspace`, files can be up to 256 MiB. The bytes go to file storage through a signed URL,
+and the sandbox checks their SHA-256 before the file appears at `path`. A path containing `..`, and
+a target that is a symlink or a directory, are rejected. The SDK then tries to delete the stored
+copy; a failed delete does not change the result. If the connection is lost during the import, the
+file may already be in place, so check it before uploading again.
+
+Versions before 0.19.0, and absolute paths outside `/workspace`, send the content through `exec()`
+in base64 chunks of about 72 KB, which suits files up to a few megabytes. Both have `exec()`'s
+sandbox requirements.
+
+It returns `{"path", "size", "sha256"}`. It raises `ValueError` for an empty `path`, `ZooworkError`
+when a request is refused, and `RuntimeError` when the bytes cannot be sent to storage or, through
+`exec()`, when a sandbox command exits non-zero. See
 [Files](../build/files.md#send-a-file-to-the-agent).
 
 ---

@@ -2,7 +2,7 @@
 title: TypeScript SDK 参考
 description: 查询公共 API 的 TypeScript SDK 方法、thinking 类型、helper 和错误类。
 source: /en/reference/typescript-sdk
-source_hash: e9c8693339e0798600b673211b22291b2209e549a25906b512800e30a65d68a7
+source_hash: dd10f9da76fa5af003bd7d7e6cd60890833d8b11e58ef5f063dfac383daf71bb
 ---
 
 # TypeScript SDK 参考
@@ -261,7 +261,7 @@ await client.createSchedule(agentId, {
 | 方法 | 返回 | 做什么 |
 |---|---|---|
 | `exec(agentId, args)` | `Promise<ExecResult>` | 在 agent 的沙箱里跑一条 argv——不是 shell 字符串——cwd 固定为 `/workspace`。**非零退出码依然是 HTTP 200** ：这个 promise 会 resolve，所以要自己看 `exit_code`。它要求 agent 级的沙箱和一份已渲染的配置：session 级的 agent 是 `409 exec_requires_agent_scope`，没渲染过的是 `409 exec_config_not_ready`。 |
-| `uploadFile(agentId, path, content)` | `Promise<UploadFileResult>` | 通过 `exec` 把 `Uint8Array`、`ArrayBuffer`、`Blob` 或字符串复制到 agent 的 `/workspace`，在沙箱内校验 SHA-256 后返回 `{ path, size, sha256 }`。相对 `path` 以 `/workspace` 为基准。适合几 MB 以内的文件，沙箱要求与 `exec` 相同。见[文件](../build/files.md#send-a-file-to-the-agent)。 |
+| `uploadFile(agentId, path, content)` | `Promise<UploadFileResult>` | 把 `Uint8Array`、`ArrayBuffer`、`Blob` 或字符串复制到 agent 的 `/workspace`，在沙箱内校验 SHA-256 后返回 `{ path, size, sha256 }`。相对 `path` 以 `/workspace` 为基准。从 0.24.0 起，单个文件最大 256 MiB，内容通过签名 URL 传到文件存储；更早的版本，以及 `/workspace` 之外的绝对路径，使用 `exec`，适合几 MB 以内的文件。沙箱要求与 `exec` 相同。见[文件](../build/files.md#send-a-file-to-the-agent)。 |
 
 命令的默认超时是 300 秒，`stdout` 和 `stderr` 各自在 200,000 字符处截断。这两条限制都不会以错误的
 形式告诉你，所以一条跑得久、或者话很多的命令，回来的样子和一条短命令没有区别。
