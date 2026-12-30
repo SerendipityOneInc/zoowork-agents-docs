@@ -2,7 +2,7 @@
 title: 文件与产物
 description: 把文件发送给 Agent，让它创建工作区文件，再发布和下载产物。
 source: /en/build/files
-source_hash: 00ef0fa30ee33359203fca20acaf29020078c1fd7ca55cf96f83f837b0a38674
+source_hash: b5c47cf339ddaaeaed596b72a2da31860b6fb2dbdd9ce0d1040d176ff7274aba
 ---
 
 # 文件与产物
@@ -65,19 +65,48 @@ print(file["path"])  # /workspace/input/report.pdf
 ```
 
 ```bash [curl]
-jq -n --arg data "$(base64 < report.pdf | tr -d '\n')" \
-  '{args: ["bash", "-c", "mkdir -p input && printf %s \"$1\" | base64 -d > input/report.pdf", "upload", $data]}' |
-  curl -sS --fail-with-body "$ZOOWORK_BASE_URL/agents/$AGENT_ID/exec" \
+FILE=report.pdf
+created=$(jq -n --arg name "$FILE" \
+    --argjson size "$(wc -c < "$FILE")" \
+    --arg sha256 "$(openssl dgst -sha256 -r "$FILE" | cut -d' ' -f1)" \
+    '{filename: $name, size: $size, sha256: $sha256}' |
+  curl -sS --fail-with-body "$ZOOWORK_BASE_URL/files" \
     -H "Authorization: Bearer $ZOOWORK_API_KEY" \
-    -H "Content-Type: application/json" \
+    -H 'Content-Type: application/json' \
+    -d @-)
+FILE_ID=$(jq -er '.file_id' <<<"$created")
+
+# 把内容传到存储。这个请求不要带 API key。
+jq -r '.upload.headers | to_entries[] | "\(.key): \(.value)"' <<<"$created" |
+  curl -sS --fail-with-body -T "$FILE" -H @- "$(jq -er '.upload.url' <<<"$created")"
+
+curl -sS --fail-with-body -X POST "$ZOOWORK_BASE_URL/files/$FILE_ID:complete" \
+  -H "Authorization: Bearer $ZOOWORK_API_KEY"
+
+jq -n --arg id "$FILE_ID" '{file_id: $id, path: "/workspace/input/report.pdf"}' |
+  curl -sS --fail-with-body "$ZOOWORK_BASE_URL/agents/$AGENT_ID/files:import" \
+    -H "Authorization: Bearer $ZOOWORK_API_KEY" \
+    -H 'Content-Type: application/json' \
     -d @-
+
+# 文件进入工作区后，删除存储中的副本。
+curl -sS --fail-with-body -X POST "$ZOOWORK_BASE_URL/files/$FILE_ID/delete" \
+  -H "Authorization: Bearer $ZOOWORK_API_KEY"
 ```
 
 :::
 
-相对路径以 `/workspace` 为基准，缺少的目录会自动创建。SDK 方法接受 bytes 或字符串，在沙箱内校验文件的 SHA-256 之后，文件才会出现在目标路径，并返回 `path`、`size` 和 `sha256`。
+相对路径以 `/workspace` 为基准，缺少的目录会自动创建。SDK 方法接受 bytes 或字符串，返回 `path`、`size` 和 `sha256`。沙箱校验 SHA-256 之后，文件才会出现在目标路径。上传要求使用默认的 `sandbox.scope: 'agent'`。
 
-上传通过沙箱命令 API 完成，每个请求携带约 72 KB，速度约为每秒 100 KB，适合几 MB 以内的文件。curl 请求把整个文件放在一个请求里，约 90 KB 以内可用。上传要求使用默认的 `sandbox.scope: 'agent'`。
+文件内容通过签名 URL 传到文件存储，再由沙箱从那里下载：
+
+- 单个文件最大 256 MiB。
+- 你的后端除了能访问 API，还要能通过 HTTPS 访问存储域名。
+- 路径包含 `..`，或者目标是 symlink 或目录时，上传会被拒绝。
+- 导入后，SDK 会尝试删除存储中的副本。删除失败不影响上传结果，但副本可能留在你的 project 中。存储的文件计入每个 project 20 GiB 的上限。
+- 如果导入过程中连接断开，文件可能已经写入。重新上传前先检查目标文件。
+
+以上适用于 TypeScript SDK 0.24.0+、Python SDK 0.19.0+ 和 Go SDK 0.6.0+。更早的版本通过 `exec` 传输，每个请求约 72 KB，适合几 MB 以内的文件。目标是 `/workspace` 之外的绝对路径（例如 `/tmp/report.pdf`）时，所有版本都使用 `exec`。
 
 ## 1. 让 Agent 创建并交付文件 {#1-ask-the-agent-to-create-and-publish-a-file}
 

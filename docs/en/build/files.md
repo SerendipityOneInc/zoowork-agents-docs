@@ -84,24 +84,56 @@ print(file["path"])  # /workspace/input/report.pdf
 ```
 
 ```bash [curl]
-jq -n --arg data "$(base64 < report.pdf | tr -d '\n')" \
-  '{args: ["bash", "-c", "mkdir -p input && printf %s \"$1\" | base64 -d > input/report.pdf", "upload", $data]}' |
-  curl -sS --fail-with-body "$ZOOWORK_BASE_URL/agents/$AGENT_ID/exec" \
+FILE=report.pdf
+created=$(jq -n --arg name "$FILE" \
+    --argjson size "$(wc -c < "$FILE")" \
+    --arg sha256 "$(openssl dgst -sha256 -r "$FILE" | cut -d' ' -f1)" \
+    '{filename: $name, size: $size, sha256: $sha256}' |
+  curl -sS --fail-with-body "$ZOOWORK_BASE_URL/files" \
     -H "Authorization: Bearer $ZOOWORK_API_KEY" \
-    -H "Content-Type: application/json" \
+    -H 'Content-Type: application/json' \
+    -d @-)
+FILE_ID=$(jq -er '.file_id' <<<"$created")
+
+# Send the bytes to storage. Do not add the API key to this request.
+jq -r '.upload.headers | to_entries[] | "\(.key): \(.value)"' <<<"$created" |
+  curl -sS --fail-with-body -T "$FILE" -H @- "$(jq -er '.upload.url' <<<"$created")"
+
+curl -sS --fail-with-body -X POST "$ZOOWORK_BASE_URL/files/$FILE_ID:complete" \
+  -H "Authorization: Bearer $ZOOWORK_API_KEY"
+
+jq -n --arg id "$FILE_ID" '{file_id: $id, path: "/workspace/input/report.pdf"}' |
+  curl -sS --fail-with-body "$ZOOWORK_BASE_URL/agents/$AGENT_ID/files:import" \
+    -H "Authorization: Bearer $ZOOWORK_API_KEY" \
+    -H 'Content-Type: application/json' \
     -d @-
+
+# Delete the stored copy once the file is in the workspace.
+curl -sS --fail-with-body -X POST "$ZOOWORK_BASE_URL/files/$FILE_ID/delete" \
+  -H "Authorization: Bearer $ZOOWORK_API_KEY"
 ```
 
 :::
 
 A relative path resolves against `/workspace`, and missing directories are created. The SDK
-methods accept bytes or a string, verify the file's SHA-256 inside the sandbox before the file
-appears at its path, and return `path`, `size`, and `sha256`.
-
-The upload travels through the sandbox command API in requests of about 72 KB each, at roughly
-100 KB per second. Use it for files up to a few megabytes. The curl request sends the whole
-file in one request, which works up to about 90 KB. Uploading requires the default
+methods accept bytes or a string and return `path`, `size`, and `sha256`. The sandbox checks the
+SHA-256 before the file appears at its path. Uploading requires the default
 `sandbox.scope: 'agent'`.
+
+The bytes go to file storage through a signed URL, and the sandbox downloads them from there:
+
+- A file can be up to 256 MiB.
+- Your backend must be able to reach the storage host over HTTPS, as well as the API.
+- A path containing `..`, and a target that is a symlink or a directory, are rejected.
+- The SDK tries to delete the stored copy after the import. A failed delete does not change the
+  upload's outcome, and the copy may stay in your project. Stored files count toward a limit of
+  20 GiB per project.
+- If the connection is lost during the import, the file may already be in place. Check it before
+  uploading again.
+
+This applies to TypeScript SDK 0.24.0+, Python SDK 0.19.0+, and Go SDK 0.6.0+. Earlier versions
+send the file through `exec` in requests of about 72 KB, which suits files up to a few megabytes.
+All versions use `exec` for an absolute path outside `/workspace`, such as `/tmp/report.pdf`.
 
 ## 1. Ask the Agent to create and deliver a file {#1-ask-the-agent-to-create-and-publish-a-file}
 
