@@ -2,7 +2,7 @@
 title: Environments
 description: 创建自定义 sandbox Environment，检查构建状态，并为 Agent 指定已就绪的版本。
 source: /en/build/environments
-source_hash: ffac9fc8752d8e443077e8e3e7856ec05ab415a2a997d9daf97d448864cb3eab
+source_hash: bb8fc1d681c3b548a1ab395849ba3af1536ac78a01d714456df9ad8786b8b2bd
 ---
 
 # Environments
@@ -37,7 +37,8 @@ Agent 会解析并固定托管的默认 Environment。Session 使用其所属 Ag
 
 ## 自定义镜像构建 {#构建状态}
 
-如果每个新 sandbox 都需要相同的依赖，可以创建自定义 Environment。下面以安装 `jq` 为例。
+如果每个新 sandbox 都需要相同的依赖，可以创建自定义 Environment。下面以 `jq` 为例演示如何声明 `apt` 依赖。
+[默认镜像](./cloud-sandbox-reference.md)已包含 `jq`，验证自定义安装时请换用默认镜像中没有的软件包。
 复用[快速开始](../get-started/quickstart.md)中的客户端，或按[鉴权](../get-started/authentication.md)配置 curl。
 TypeScript 和 Python SDK 要求传入 `ownership`，网关会根据密钥覆盖示例中的占位值。
 

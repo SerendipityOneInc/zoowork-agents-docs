@@ -39,7 +39,9 @@ not guaranteed to survive sandbox replacement.
 ## Custom image builds {#build-states}
 
 Use a custom Environment when every new sandbox needs the same dependencies. This example
-installs `jq`. Reuse the client from [Quickstart](../get-started/quickstart.md) or the curl
+shows how to declare an `apt` dependency. The [default image](./cloud-sandbox-reference.md)
+already includes `jq`, so use a package missing from that image to verify a custom installation.
+Reuse the client from [Quickstart](../get-started/quickstart.md) or the curl
 setup from [Authentication](../get-started/authentication.md). The TypeScript and Python SDKs require an
 `ownership` argument. The gateway replaces the placeholders below with ownership from the key.
 
