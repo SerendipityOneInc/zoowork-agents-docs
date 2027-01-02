@@ -1,8 +1,8 @@
 ---
 title: Environments
-description: 了解默认托管 Environment，以及当前自定义 Environment 管理的限制。
+description: 创建自定义 sandbox Environment，检查构建状态，并为 Agent 指定已就绪的版本。
 source: /en/build/environments
-source_hash: d6f58bcd16f1bbd99eeadd1d5638f6deb8068e2a2a5569acc0fdcc171cb7d71e
+source_hash: ffac9fc8752d8e443077e8e3e7856ec05ab415a2a997d9daf97d448864cb3eab
 ---
 
 # Environments
@@ -12,12 +12,15 @@ Agent 使用托管的默认 Environment，因此无需先创建 Environment 就�
 
 ## API 可用范围 {#api-availability}
 
-在 [ZooWork Platform](https://platform.zoowork.ai) 创建的 Platform API key，目前不能创建、
-列出或管理自定义 Environment。Environment 管理请求返回 `404 service_api.not_found`。
-SDK 中的 Environment 方法不会改变这个访问限制。
+[Platform API key](../get-started/authentication.md) 所属的项目决定你能管理哪些 Environment。
 
-按[快速开始](../get-started/quickstart.md)使用默认 sandbox。
-API key 的配置和范围见[鉴权](../get-started/authentication.md)。
+| 密钥所属项目 | 可列出、创建、添加版本和归档 | 可按 ID 读取 |
+| --- | --- | --- |
+| 默认项目 | 组织共享的 Environment | 组织范围 |
+| 具名项目 | 本项目的 Environment | 本项目及同一组织共享的 Environment |
+
+具名项目的列表不包含组织共享的 Environment，但知道 ID 时可以读取。
+修改权限范围外的已有 Environment 时返回 `404 service_api.not_found`。创建时省略 `resource.scope` 即可，显式传入时必须与密钥范围一致。
 
 ## 使用默认 Environment {#一个-environment-里有什么}
 
@@ -34,11 +37,65 @@ Agent 会解析并固定托管的默认 Environment。Session 使用其所属 Ag
 
 ## 自定义镜像构建 {#构建状态}
 
-Platform API key 不能管理自定义包列表、镜像文件上传、构建脚本、网络策略配置和版本构建。
-受支持的 Platform 流程中，没有需要轮询的自定义 Environment 构建。
+如果每个新 sandbox 都需要相同的依赖，可以创建自定义 Environment。下面以安装 `jq` 为例。
+复用[快速开始](../get-started/quickstart.md)中的客户端，或按[鉴权](../get-started/authentication.md)配置 curl。
+TypeScript 和 Python SDK 要求传入 `ownership`，网关会根据密钥覆盖示例中的占位值。
 
-任务需要特定依赖或服务配置时，在自己的后端执行该操作，再通过
-[应用执行的工具](./tools.md#应用执行的自定义工具)或 [MCP](./mcp.md)提供给 Agent。
+::: code-group
+
+```ts [TypeScript]
+const env = await client.createEnvironment({
+  resource: { name: 'reports', config: { packages: { apt: ['jq'] } } },
+  ownership: { owner_uid: '', org_id: '' },
+})
+```
+
+```python [Python]
+env = await client.create_environment(
+    {"name": "reports", "config": {"packages": {"apt": ["jq"]}}},
+    ownership={},
+)
+```
+
+```go [Go]
+env, err := client.CreateEnvironment(ctx, zoowork.Object{
+    "resource": zoowork.Object{
+        "name": "reports",
+        "config": zoowork.Object{
+            "packages": zoowork.Object{"apt": []string{"jq"}},
+        },
+    },
+}, "")
+if err != nil {
+    return err
+}
+fmt.Println(env["environment_id"], env["latest_version"])
+```
+
+```bash [curl]
+curl -sS --fail-with-body "$ZOOWORK_BASE_URL/environments" \
+  -H "Authorization: Bearer $ZOOWORK_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"resource":{"name":"reports","config":{"packages":{"apt":["jq"]}}}}'
+```
+
+:::
+
+1. 保存响应中的 `environment_id` 和 `latest_version`。创建成功后，构建任务进入队列。
+2. 按 [Platform 算力规格](./cloud-sandbox-reference.md#沙箱规格)查询
+   `GET /environments/{id}/versions/{version}?resource_class=pro`，等待 `status` 变为 `ready`。
+   如果构建失败，通过 `GET /environments/{id}/versions/{version}/logs?resource_class=pro` 查看日志。
+3. [创建 Agent](./agents.md) 时，把 ID 和已就绪的版本号分别填入 `resource.environment_id` 和
+   `resource.environment_version`。新构建不会自动更新已有 Agent。首次创建 sandbox 后，Agent 的 Environment 锁定。
+
+修改镜像时，将新配置放在 `resource.config` 中，提交到 `POST /environments/{id}/versions`。
+通过 `packages.apt`、`packages.npm` 或 `packages.pip` 声明依赖，用 `build.script` 和
+`build.verify_script` 执行安装和验证。小文件可以在 `files` 中用 `path` 和 `contentBase64` 内联传入。
+Platform key 不能调用 `/environments/uploads`。
+
+出站网络默认采用 `unrestricted`。如需限制 sandbox 出站访问，将 `networking.type` 设为
+`limited`，用 `networking.allowed_hosts` 列出允许访问的主机名。平台运行所需的服务仍可能可达。对于在 sandbox 外运行的工具，
+请单独检查[工具权限](./permissions.md)。
 
 ## 相关文档 {#related}
 

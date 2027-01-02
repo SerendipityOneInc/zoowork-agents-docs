@@ -2,7 +2,7 @@
 title: 云沙箱参考
 description: 查看 ZooWork 默认云沙箱中的编程语言、数据库客户端、实用工具和资源规格。
 source: /en/build/cloud-sandbox-reference
-source_hash: 3fa416cf30e3cc668e9f1c30d4cd621327feb07fae14586348007432beaaa06a
+source_hash: 700ac770e9c2cfd66bb8f8ff120fc2519be2801657742ce213a5ad3dd24361ca
 ---
 
 # 云沙箱参考
@@ -11,8 +11,7 @@ ZooWork 默认云沙箱是 Agent 执行命令、处理文件和使用浏览器�
 backend 提供。下面列出的软件无需单独配置就能使用。
 
 本页描述默认沙箱镜像。基础镜像重建后，所列语言和工具系列中的具体版本可能变化。
-应用依赖精确版本时，请检查实际 runtime。Platform API key 目前不能管理自定义 Environment，
-见 [Environments](./environments.md#api-availability)。
+应用依赖精确版本时，请检查实际 runtime。如需自定义镜像，见 [Environments](./environments.md#api-availability)。
 
 ## 编程语言
 
@@ -84,7 +83,7 @@ python-pptx、pypdf、ReportLab、pdfplumber、pdf2image、pytesseract、markitd
 | 网络访问 | 默认 Environment 的 sandbox 出站访问为 `unrestricted`。 |
 
 计算规格由平台分配，Platform API key 不能修改它。
-Agent 在创建时固定默认 Environment，因此不同时间创建的 Agent 可能使用不同的基础镜像 revision。
+未指定自定义版本时，Agent 在创建时固定默认 Environment，因此不同时间创建的 Agent 可能使用不同的基础镜像 revision。
 默认流程和当前自定义限制见 [Environments](./environments.md)。
 
 ## 工作区与 Session scope {#workspace-and-session-scope}

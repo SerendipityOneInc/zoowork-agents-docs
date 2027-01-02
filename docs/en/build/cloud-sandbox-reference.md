@@ -10,8 +10,7 @@ available without a separate setup step.
 
 This page describes the default sandbox image. Exact versions within the listed language and
 tool series can change when the base image is rebuilt. Check the runtime when your application
-requires an exact version. Custom Environment management is currently unavailable with
-Platform API keys; see [Environments](./environments.md#api-availability).
+requires an exact version. To customize the image, see [Environments](./environments.md#api-availability).
 
 ## Programming languages
 
@@ -85,7 +84,7 @@ standalone browser command on `PATH`. Firefox and WebKit are not included in the
 | Compute | 4 vCPU, 4 GiB (`pro`) for Agents created with Platform API keys. |
 | Network access | The default Environment uses `unrestricted` sandbox outbound access. |
 
-The platform assigns the compute class; Platform API keys cannot change it. An Agent pins
+The platform assigns the compute class; Platform API keys cannot change it. Unless you select a custom version, an Agent pins
 the default Environment when it is created, so Agents created at different times can use
 different base-image revisions. See [Environments](./environments.md) for the default workflow
 and current customization limits.

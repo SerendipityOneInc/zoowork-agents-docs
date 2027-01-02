@@ -2,7 +2,7 @@
 title: TypeScript SDK 参考
 description: 查询公共 API 的 TypeScript SDK 方法、thinking 类型、helper 和错误类。
 source: /en/reference/typescript-sdk
-source_hash: dd10f9da76fa5af003bd7d7e6cd60890833d8b11e58ef5f063dfac383daf71bb
+source_hash: 03eb1ac0eda4d60cef75a514131840cd2425ae36fb967dbcc4e30f94c53c9a53
 ---
 
 # TypeScript SDK 参考
@@ -268,7 +268,7 @@ await client.createSchedule(agentId, {
 
 **Environment**
 
-Platform key 不能调用根 `/environments` 路由，这些方法返回 404。Agent 无需创建 Environment 就可以使用托管的默认 sandbox。下表保留 SDK 契约；可用性见 [Environments](../build/environments.md)。
+Platform key 可列出和管理写入范围内的 [Environment](../build/environments.md)。具名项目的密钥还可按 ID 读取组织共享的 Environment。
 
 | 方法 | 返回 | 做什么 |
 |---|---|---|
@@ -895,7 +895,7 @@ async function readReply(savedCursor?: string) {
 - 间隔定时任务写 `{ kind: 'every', everyMs: 60_000 }`，可选 epoch 毫秒 `anchorMs`。旧 `every` 字段需明确迁移，不猜单位。运行记录可带 `session_id`，缺失时不能推断关联。
 - `SkillVersionRecord` 是 `{ skill_id, version, state }`，不是根记录。创建重复 name 为 409；版本按内容去重；HTTP key 并非所有上传的幂等保证。
 - `run_status` 可为 null，`pending_approvals` 是数字。审批时间使用 `requested_at`；可选 preview 是字符串，另有 `allowed_decisions`、timeout 和 resolution 字段。202/signaled 表示决定已提交，最终状态应从审批记录读取。
-- Platform key 不能管理自定义 Environment；使用默认 sandbox。见 [Environments](../build/environments.md)。
+- 使用 `contentBase64` 内联传入 Environment 文件。见 [Environments](../build/environments.md)。
 - MCP 声明可通过 `context.meta` / `context.headers` 显式传运行时 context，并通过 server 级 `permission` 和按原始工具名精确匹配的 `tools` 设置审批行为。tool policy pattern 支持精确名称、全局 `*` 或一个末尾 `prefix*`；`alsoAllow` 仍只支持精确名称。
 - 钉钉直接绑定使用 `platform: 'dingtalk-connector'` 和 `clientId` / `clientSecret`。飞书请求接受 `permission_admin_enabled`，渠道响应可返回文档 capability 的同步、provider、缺失 scope 和管理员审批状态。
 
@@ -1291,7 +1291,7 @@ interface Ownership {
 Ownership 标识资源所属的 owner 和组织，不会授予访问权限。`createAgent()` 不要传这个字段。
 需要使用时，从 `created.ownership` 读取实际值。
 
-TypeScript `createEnvironment()` 签名要求传入 `ownership`，但这个签名不意味着 Platform key 可以管理 Environment：根 `/environments` 路由返回 404。使用托管的默认 sandbox；见 [Environments](../build/environments.md)。
+`createEnvironment()` 要求传入 `ownership`。网关根据 Platform key 确定归属并覆盖传入值。示例见 [Environments](../build/environments.md)。
 
 ### `ToolCall`
 

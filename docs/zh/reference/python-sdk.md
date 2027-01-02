@@ -2,7 +2,7 @@
 title: Python SDK 参考
 description: 查询公共 API 的 Python SDK client 方法、签名、导出类型、event 与 webhook helper，以及错误类。
 source: /en/reference/python-sdk
-source_hash: 7055809c9d415bc934307ff7588b7067ad9b71d4f94fc4a5404bc6df07bbbdb8
+source_hash: ba05538226cfad5b782d032c491f124a79c177baa2781a59b87a5ebf1720364a
 ---
 
 # Python SDK 参考
@@ -276,7 +276,7 @@ SDK 从不重试请求。非 2xx 响应抛 [`ZooworkError`](#errors)。带 `idem
 
 **Environments**
 
-Platform key 不能调用根路径 `/environments` 路由，这些方法返回 `404 service_api.not_found`。Agent 无需创建 Environment，直接使用托管的默认 sandbox。见 [Environments](../build/environments.md) 和 [Environment 方法](#environment-methods)。
+Platform key 可列出和管理写入范围内的 [Environment](../build/environments.md)。具名项目的密钥还可按 ID 读取组织共享的 Environment。
 
 | 方法 | 返回 | 作用 |
 |---|---|---|
@@ -1500,7 +1500,7 @@ async def get_environment_version(
 ) -> JsonObject
 ```
 
-使用 Platform key 时，以上每个方法都返回 `404 service_api.not_found`。`create_environment()` 带 `ownership` 参数，不代表 Environment 管理可用。请使用托管的默认 sandbox，见 [Environments](../build/environments.md)。
+`create_environment()` 要求传入 `ownership`。网关根据 Platform key 确定归属并覆盖传入值。示例见 [Environments](../build/environments.md)。
 
 ## 类型 {#types}
 
