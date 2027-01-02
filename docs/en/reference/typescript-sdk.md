@@ -272,7 +272,7 @@ command comes back looking like a short one.
 
 **Environments**
 
-Platform keys cannot call the root `/environments` routes; these methods return 404. Agents use the managed default sandbox without creating an Environment. The table retains the SDK contracts; see [Environments](../build/environments.md) for availability.
+Platform keys list and manage [Environments](../build/environments.md) within their write scope. Named Project keys can also read shared organization Environments by ID.
 
 | Method | Returns | What it does |
 |---|---|---|
@@ -941,8 +941,7 @@ Match status and an available type; never assume every stream failure lacks one.
 - `ApprovalRecord`: optional `requested_at`, `arguments_preview`, `allowed_decisions`,
   `timeout_at`, `resolved_by`, `resolved_at`, `signaled` and `decision`. Legacy
   `created_at` remains type-compatible but is not promised on current responses.
-- Custom Environment management is not available with Platform keys; use the managed
-  default sandbox. See [Environments](../build/environments.md).
+- Send Environment files inline with `contentBase64`. See [Environments](../build/environments.md).
 - MCP declarations can opt into runtime context with `context.meta` / `context.headers`, and
   set approval behavior through server-wide `permission` plus exact native-name `tools`
   overrides. Tool-policy patterns accept exact names, global `*`, or one trailing `prefix*`;
@@ -1390,7 +1389,7 @@ interface Ownership {
 Ownership identifies the resource owner and organization; it does not grant access. Omit it
 on `createAgent()`. Read the effective values from `created.ownership` when needed.
 
-The TypeScript `createEnvironment()` signature requires an `ownership` argument. This signature does not make Environment management available with a Platform key: the root `/environments` routes return 404. Use the managed default sandbox; see [Environments](../build/environments.md).
+`createEnvironment()` requires `ownership`. The gateway derives ownership from the Platform key and replaces the supplied values. See [Environments](../build/environments.md) for an example.
 
 ### `ToolCall`
 

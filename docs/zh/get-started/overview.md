@@ -1,7 +1,7 @@
 ---
 description: 对比 Managed Agents 与自建 agent loop，了解核心资源、支持的工具、执行流程、预览状态和计费。
 source: /en/get-started/overview
-source_hash: 5113947da9d0de55480991b3499287f234e20ca3e40f8eb270e79869ec54234e
+source_hash: 6db547ac3e4965276f4c32a10975be69b1b8a59c01d29af1519c3e42dc13f33e
 ---
 
 # ZooWork Managed Agents 概览
@@ -32,7 +32,7 @@ Managed Agents 使用四种资源：
 | 概念 | 含义 |
 |---|---|
 | **Agent** | 可复用的指令、模型配置、工具和 Skills，具有 start/stop 生命周期和持久化 workspace。 |
-| **Environment** | sandbox 的软件包、文件和网络策略。Agent 使用托管的默认 sandbox；Platform key 目前不能管理自定义 Environment。 |
+| **Environment** | sandbox 的软件包、文件和网络策略。可使用托管的默认 sandbox，也可指定自定义 Environment 版本。 |
 | **Session** | 属于一个 Agent 的持久化对话。向同一个 Session 发送消息，可以继续对话。 |
 | **Event** | Session 中的消息或执行更新，包括回复、工具活动和 turn 完成事件。 |
 

@@ -2,7 +2,7 @@
 title: 风险与边界
 description: 了解 key、配置、Session 历史、文件、memory 和数据分别存在哪里，谁能读取或修改，以及如何降低主要风险。
 source: /en/security/risks-and-boundaries
-source_hash: b7437f440166b52c2f6ccfd707c64413a7b2d350268dc519173db9d4cb27205d
+source_hash: 3a2a658550836736edec201409e194fe236c091a308e294a5ecdab2c116e40d2
 ---
 
 # 风险与边界
@@ -28,7 +28,7 @@ Agent Database 和已发布的 Artifacts。每个地方有各自的读取方和�
 | Agent memory | Memory 服务，分为 `agent` 和 `user_agent` scope。隔离的 Session 有自己的 Memory。 | `agent` scope：该 Agent 任何 `shared` Session 中的回合。`user_agent` scope：该 actor 的回合；消息没有 actor 时为 owner 的回合。 | 只能由 Agent 通过 Memory 工具修改。`agent` scope：owner 的回合和获得授权的系统活动。`user_agent` scope：该 actor。 |
 | Agent Database | 属于该 Agent 的托管数据库。 | Agent 在每个 Session（包括隔离的 Session）中通过 `agent_db` 读取。生产环境没有直接查看器。 | Agent 通过 `agent_db` 修改。 |
 | 已发布的 Artifacts | 独立于 workspace 文件的发布副本。 | 你的后端，以及持有下载 URL 的任何人。 | Agent 发布；你的后端可以删除。 |
-| Sandbox 及其网络 | 托管、隔离的 Linux sandbox。默认用户不是 root，可以免密码执行 `sudo`。 | Agent 执行的命令；你的后端，通过 `exec`。 | 默认 Environment 的出站网络不受限制。Platform key 不能修改 Environment 或其网络策略。 |
+| Sandbox 及其网络 | 托管、隔离的 Linux sandbox。默认用户不是 root，可以免密码执行 `sudo`。 | Agent 执行的命令；你的后端，通过 `exec`。 | 默认 Environment 的出站网络不受限制。可通过自定义 Environment 限制出站访问。 |
 | Webhook signing secret | 在注册 endpoint 或轮换 secret 时返回。 | 你的 webhook 接收端。普通的 endpoint 读取不会返回它。 | 你的后端，通过轮换修改。 |
 
 下面各节链接到每一项对应的指南。
@@ -91,8 +91,8 @@ Agent Database 记录或 memory；可以用 `cron` 创建 schedule；也可以�
   已获准自主执行的工具，在审查过的范围内使用 `always_allow`。
   对每次调用都需要重新确认的 MCP 工具设置 `requireConfirmation`。
   见[权限策略](../build/permissions.md#choose-when-to-require-approval)。
-- 任务不需要 shell 命令时，去掉 `exec`。禁用 web 工具不会阻止 `exec` 访问网络，
-  而 Platform key 不能修改 sandbox 的网络策略。见
+- 任务不需要 shell 命令时，去掉 `exec`。禁用 web 工具不会阻止 `exec` 访问网络。
+  执行不受信任的命令前，检查 [Environment 网络策略](../build/environments.md)。见
   [云沙箱参考](../build/cloud-sandbox-reference.md#沙箱规格)。
 
 ## 凭据泄露 {#credential-exposure}

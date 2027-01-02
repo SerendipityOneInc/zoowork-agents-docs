@@ -27,7 +27,7 @@ other Projects receive 404.
 | Agent memory | The Memory service, in `agent` and `user_agent` scopes. An isolated Session has its own Memory. | `agent` scope: turns in any `shared` Session of the Agent. `user_agent` scope: turns of that actor, or of the owner when a message has no actor. | The Agent, through Memory tools only. `agent` scope: owner turns and authorized system activity. `user_agent` scope: that actor. |
 | Agent Database | A managed database that belongs to the Agent. | The Agent, through `agent_db`, in every Session, including isolated Sessions. There is no direct production viewer. | The Agent, through `agent_db`. |
 | Published Artifacts | A published copy, separate from the workspace file. | Your backend, and anyone who holds a download URL. | The Agent publishes them; your backend can delete them. |
-| Sandbox and its network | A managed, isolated Linux sandbox. The default user is non-root and can run `sudo` without a password. | Commands the Agent runs; your backend, through `exec`. | The default Environment allows unrestricted outbound network access. Platform keys cannot change the Environment or its network policy. |
+| Sandbox and its network | A managed, isolated Linux sandbox. The default user is non-root and can run `sudo` without a password. | Commands the Agent runs; your backend, through `exec`. | The default Environment allows unrestricted outbound network access. Use a custom Environment to limit outbound access. |
 | Webhook signing secret | Returned when you register an endpoint or rotate its secret. | Your webhook receiver. Ordinary endpoint reads do not return it. | Your backend, by rotating it. |
 
 The sections below link to the guide for each item.
@@ -110,8 +110,8 @@ The more an Agent can call, the more a mistaken or manipulated decision can do.
   Use `requireConfirmation` on MCP tools where each call needs a fresh decision. See
   [Permission policies](../build/permissions.md#choose-when-to-require-approval).
 - If the task does not need shell commands, remove `exec`. Denying the web tools does not stop
-  `exec` from reaching the network, and Platform keys cannot change the sandbox network
-  policy. See [Cloud sandbox reference](../build/cloud-sandbox-reference.md#sandbox-specifications).
+  `exec` from reaching the network. Review the [Environment network policy](../build/environments.md)
+  before running untrusted commands. See [Cloud sandbox reference](../build/cloud-sandbox-reference.md#sandbox-specifications).
 
 ## Credential exposure
 

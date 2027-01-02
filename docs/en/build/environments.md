@@ -1,5 +1,5 @@
 ---
-description: Understand the default managed Environment and the current limits on custom Environment management.
+description: Create a custom sandbox Environment, check its build, and pin a ready version to an Agent.
 ---
 
 # Environments
@@ -10,12 +10,16 @@ creating an Environment first.
 
 ## API availability
 
-Platform API keys created in [ZooWork Platform](https://platform.zoowork.ai) cannot currently
-create, list, or manage custom Environments. Environment-management requests return
-`404 service_api.not_found`. SDK Environment methods do not change this access limit.
+A [Platform API key](../get-started/authentication.md) determines which Environments you can manage.
 
-Use the default sandbox with the [Quickstart](../get-started/quickstart.md). See
-[Authentication](../get-started/authentication.md) for API-key setup and scope.
+| Key | List, create, version, and archive | Read by ID |
+| --- | --- | --- |
+| Default Project | Shared Environments in the organization | Organization scope |
+| Named Project | That Project's Environments | That Project and shared Environments in the same organization |
+
+A named Project can read a shared Environment by ID even when it does not appear in the
+Project's list. An attempt to modify an Environment outside the key’s scope returns `404 service_api.not_found`.
+Omit `resource.scope` on creation. An explicit scope must match the key.
 
 ## Use the default Environment {#what-an-environment-holds}
 
@@ -34,13 +38,71 @@ not guaranteed to survive sandbox replacement.
 
 ## Custom image builds {#build-states}
 
-Custom package lists, image-file uploads, build scripts, network-policy configuration,
-and version-build management are not available with Platform API keys. There is no custom
-Environment build to poll in the supported Platform workflow.
+Use a custom Environment when every new sandbox needs the same dependencies. This example
+shows how to declare an `apt` dependency. The [default image](./cloud-sandbox-reference.md)
+already includes `jq`, so use a package missing from that image to verify a custom installation.
+Reuse the client from [Quickstart](../get-started/quickstart.md) or the curl
+setup from [Authentication](../get-started/authentication.md). The TypeScript and Python SDKs require an
+`ownership` argument. The gateway replaces the placeholders below with ownership from the key.
 
-For work that requires a specific dependency or service configuration, run that operation
-in your own backend and expose it through an
-[application-executed tool](./tools.md#application-executed-custom-tools) or [MCP](./mcp.md).
+::: code-group
+
+```ts [TypeScript]
+const env = await client.createEnvironment({
+  resource: { name: 'reports', config: { packages: { apt: ['jq'] } } },
+  ownership: { owner_uid: '', org_id: '' },
+})
+```
+
+```python [Python]
+env = await client.create_environment(
+    {"name": "reports", "config": {"packages": {"apt": ["jq"]}}},
+    ownership={},
+)
+```
+
+```go [Go]
+env, err := client.CreateEnvironment(ctx, zoowork.Object{
+    "resource": zoowork.Object{
+        "name": "reports",
+        "config": zoowork.Object{
+            "packages": zoowork.Object{"apt": []string{"jq"}},
+        },
+    },
+}, "")
+if err != nil {
+    return err
+}
+fmt.Println(env["environment_id"], env["latest_version"])
+```
+
+```bash [curl]
+curl -sS --fail-with-body "$ZOOWORK_BASE_URL/environments" \
+  -H "Authorization: Bearer $ZOOWORK_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"resource":{"name":"reports","config":{"packages":{"apt":["jq"]}}}}'
+```
+
+:::
+
+1. Save the returned `environment_id` and `latest_version`. Creation queues a build.
+2. Check `GET /environments/{id}/versions/{version}?resource_class=pro` for the
+   [Platform compute class](./cloud-sandbox-reference.md#sandbox-specifications).
+   Wait for `status: ready`. If the build fails, inspect
+   `GET /environments/{id}/versions/{version}/logs?resource_class=pro`.
+3. When [creating an Agent](./agents.md), set `resource.environment_id` and
+   `resource.environment_version` to the ID and ready version number. A new build does
+   not update existing Agents. The first sandbox creation locks the Agent's Environment.
+
+To change the image, submit a new configuration to `POST /environments/{id}/versions`
+under `resource.config`. Use `packages.apt`, `packages.npm`, or `packages.pip` for dependencies,
+and `build.script` and `build.verify_script` for installation and verification.
+Include small files inline in `files` with `path` and `contentBase64`. Platform keys cannot
+use `/environments/uploads`.
+
+Outbound access defaults to `unrestricted`. To restrict sandbox traffic, set
+`networking.type` to `limited` and list permitted hostnames in `networking.allowed_hosts`.
+Required platform services may still be reachable. Review [tool permissions](./permissions.md) separately for tools that run outside the sandbox.
 
 ## Related
 

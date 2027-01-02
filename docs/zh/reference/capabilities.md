@@ -1,7 +1,7 @@
 ---
 description: 查看 API key 要求、工具可用性与当前公共 API 限制。
 source: /en/reference/capabilities
-source_hash: 69335d8ad979a19322f1701f0468c20ccd36f909986116aaf4dd09eb1d589714
+source_hash: afdbce3b1f58801d0dd2b111c3433e959605dee798a99c700a22b2dc3cdc4d69
 ---
 
 # 可用性与限制
@@ -16,7 +16,7 @@ source_hash: 69335d8ad979a19322f1701f0468c20ccd36f909986116aaf4dd09eb1d589714
 | 配置 Agent 工具和审批 | [Tools](../build/tools.md)、[权限策略](../build/permissions.md) | deployment 提供的工具和应用业务授权是不同层次。 |
 | 检索私有知识 | [Retrieval](../build/retrieval.md) | 应用或 MCP 服务负责检索和数据权限。 |
 | 复用任务指令 | [Skills](../build/skills.md) | 配置可见的 Skill assignment；在支持的部署上，按 key 的 registry 写权限上传和发布版本。 |
-| 自定义 sandbox | [Environments](../build/environments.md)、[Cloud 参考](../build/cloud-sandbox-reference.md) | Platform key 不能管理 Environment。 |
+| 自定义 sandbox | [Environments](../build/environments.md)、[Cloud 参考](../build/cloud-sandbox-reference.md) | 可在密钥权限范围内管理 Environment，镜像文件以内联方式传入。 |
 | 发送、生成并获取文件 | [文件与产物](../build/files.md) | 把输入文件上传到 `/workspace`。让 Agent 把输出发布为 Artifact，再下载结果。 |
 | 保存结构化数据 | [Agent Database](../build/data-storage.md) | 通过 Session 使用 `agent_db`；production 只读 viewer 当前不可用。 |
 | 保存 Agent memory | [Memory](../build/memory.md) | 工具必须已启用且可用，不承诺每个新 turn 自动 recall。 |

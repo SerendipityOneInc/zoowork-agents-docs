@@ -32,7 +32,7 @@ Managed Agents uses four resources:
 | Concept | What it represents |
 |---|---|
 | **Agent** | Reusable instructions, model selection, tools, and Skills, with a start/stop lifecycle and persistent workspace. |
-| **Environment** | Sandbox packages, files, and network policy. Agents use a managed default sandbox; custom Environment management is not available with Platform keys. |
+| **Environment** | Sandbox packages, files, and network policy. Use the managed default or pin a custom version. |
 | **Session** | A persistent conversation belonging to one Agent. Send another message to continue it. |
 | **Event** | A message or execution update in a Session, including responses, tool activity, and turn completion. |
 

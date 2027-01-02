@@ -313,10 +313,7 @@ Thirteen methods register, update, test, and recover webhook endpoints for one A
 
 **Environments**
 
-Platform keys cannot call the root `/environments` routes; these methods return
-`404 service_api.not_found`. Agents use the managed default sandbox without creating an
-Environment. See [Environments](../build/environments.md) and
-[Environment methods](#environment-methods).
+Platform keys list and manage [Environments](../build/environments.md) within their write scope. Named Project keys can also read shared organization Environments by ID.
 
 | Method | Returns | What it does |
 |---|---|---|
@@ -1791,9 +1788,7 @@ async def get_environment_version(
 ) -> JsonObject
 ```
 
-With a Platform key every one of these returns `404 service_api.not_found`. The `ownership`
-argument of `create_environment()` does not make Environment management available. Use the
-managed default sandbox; see [Environments](../build/environments.md).
+`create_environment()` requires `ownership`. The gateway derives ownership from the Platform key and replaces the supplied values. See [Environments](../build/environments.md) for an example.
 
 ## Types {#types}
 
